@@ -203,7 +203,9 @@ jobs:
         run: |
           set -eu
           mkdir -p bin
-          tar -xzf artifacts/serein-rune-pinned-tarball -C bin
+          tarball=$(find artifacts -maxdepth 1 -type f -name '*.tar.gz' | head -n1)
+          test -n "$tarball"
+          tar -xzf "$tarball" -C bin
           test -x bin/serein
 
       - name: Install capture tools
