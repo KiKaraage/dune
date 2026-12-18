@@ -1136,3 +1136,20 @@ After pinned lane is green, promote to default branch so cron and cache
 `save-if` arm; take the CI-generated lockfile patch artifact, commit it as
 text, and re-run CI once. No pushes, schedule enablement, or default-branch
 promotion beyond the patch home without owner confirmation at the Step 3 gate.
+
+### J30 — 2026-12-18: server notification/privacy/leave dialogs + invite dialog
+
+**Server menu actions.** Added server notification settings (radio level,
+mute/suppress switches, default/unknown/offline hints, save/close), privacy
+settings (DM/requests/activity/joining switches over
+`messaging_permissions::Change`, pending/error/retry), Mark As Read
+(`prepare_mark_guild_read`), and leave-server confirmation
+(`leave_server`/`leave_server_reason`) to the Rune server menu/overlays.
+
+**Server invite slice.** Added `tools/rune-shell/src/server_invite.rs`:
+Create Invite menu action, eligible-channel picker, friend search with
+Invite/Sending/Sent/Uncertain/Retry states over `send_server_invite`, invite
+link copy/create over `created_invite`/`create_server_invite_with_options`,
+expiry/uses/temporary link settings, and offline/demo/error hints. Added
+`server-invite` and `server-invite-settings` scenes plus mount tests.
+Folded into patch `0005`; lockfile patch `0007` preserved verbatim.
