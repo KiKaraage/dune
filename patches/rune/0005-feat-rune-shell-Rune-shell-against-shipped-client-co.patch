@@ -1,4 +1,4 @@
-From 967e7d11ffc1dfc2faa324dc3ac0464a8bdf9d58 Mon Sep 17 00:00:00 2001
+From de02a4807352107ced26c012471efc2a4c1e6a00 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,15 +10,15 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 3467 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 3595 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
  tools/rune-shell/src/message_ui.rs      |  837 ++++++
  tools/rune-shell/src/onboarding.rs      |  676 +++++
- tools/rune-shell/src/outgoing.rs        | 1302 +++++++++
+ tools/rune-shell/src/outgoing.rs        | 1302 ++++++++
  tools/rune-shell/src/overlays.rs        |  935 ++++++
- tools/rune-shell/src/pages.rs           | 1766 ++++++++++++
- tools/rune-shell/src/server_settings.rs |  819 ++++++
- 13 files changed, 11912 insertions(+)
+ tools/rune-shell/src/pages.rs           | 1766 +++++++++++
+ tools/rune-shell/src/server_settings.rs | 1261 ++++++++
+ 13 files changed, 12482 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1084,10 +1084,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..11589527
+index 00000000..249189a5
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,3467 @@
+@@ -0,0 +1,3595 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -1404,6 +1404,11 @@ index 00000000..11589527
 +    server_settings_baseline: Option<model::server_settings::Settings>,
 +    server_name_edit: TextEdit,
 +    server_desc_edit: TextEdit,
++    /// Server menu sub-dialogs: notifications, privacy, leave confirmation.
++    server_notifications_for: Option<model::Id>,
++    server_notification_edits: client_core::server_actions::NotificationOptions,
++    server_privacy_for: Option<model::Id>,
++    server_leave_for: Option<model::Id>,
 +    /// Onboarding/rules screening modal draft (synced from core.onboarding.flow).
 +    onboarding_ui: onboarding::State,
 +    /// Docked user profile pane (member/DM/user click), separate from selected DM.
@@ -1606,6 +1611,10 @@ index 00000000..11589527
 +            server_settings_baseline: None,
 +            server_name_edit: TextEdit::new(""),
 +            server_desc_edit: TextEdit::new(""),
++            server_notifications_for: None,
++            server_notification_edits: client_core::server_actions::NotificationOptions::default(),
++            server_privacy_for: None,
++            server_leave_for: None,
 +            onboarding_ui: onboarding::State::default(),
 +            profile_pane: None,
 +            notice: None,
@@ -1786,6 +1795,69 @@ index 00000000..11589527
 +            ),
 +            _ => None,
 +        };
++        self.drain(cmd);
++        self.core.revision += 1;
++    }
++
++    fn open_server_notifications(&mut self, guild: model::Id) {
++        self.core.clear_server_action_result(guild);
++        self.server_notification_edits = Default::default();
++        self.server_notifications_for = Some(guild);
++        self.server_privacy_for = None;
++        self.server_leave_for = None;
++        self.server_menu_for = None;
++        self.core.revision += 1;
++    }
++
++    fn save_server_notifications_draft(&mut self) {
++        let Some(guild) = self.server_notifications_for else {
++            return;
++        };
++        let edits = self.server_notification_edits;
++        let cmd = self.core.update_server_notifications(guild, edits);
++        if cmd.is_none() {
++            self.notify(self.core.status.to_owned());
++        } else {
++            self.server_notification_edits = Default::default();
++        }
++        self.drain(cmd);
++        self.core.revision += 1;
++    }
++
++    fn open_server_privacy(&mut self, guild: model::Id) {
++        self.core.clear_server_action_result(guild);
++        self.server_privacy_for = Some(guild);
++        self.server_notifications_for = None;
++        self.server_leave_for = None;
++        self.server_menu_for = None;
++        let cmd = self.core.request_messaging_permissions();
++        self.drain(cmd);
++        self.core.revision += 1;
++    }
++
++    fn update_server_privacy(&mut self, change: model::messaging_permissions::Change) {
++        let cmd = self.core.update_messaging_permissions(change);
++        self.drain(cmd);
++        self.core.revision += 1;
++    }
++
++    fn open_server_leave(&mut self, guild: model::Id) {
++        self.core.clear_server_action_result(guild);
++        self.server_leave_for = Some(guild);
++        self.server_notifications_for = None;
++        self.server_privacy_for = None;
++        self.server_menu_for = None;
++        self.core.revision += 1;
++    }
++
++    fn confirm_leave_server(&mut self) {
++        let Some(guild) = self.server_leave_for else {
++            return;
++        };
++        let cmd = self.core.leave_server(guild);
++        if cmd.is_none() {
++            self.notify(self.core.status.to_owned());
++        }
 +        self.drain(cmd);
 +        self.core.revision += 1;
 +    }
@@ -2360,6 +2432,21 @@ index 00000000..11589527
 +            "server-settings" => {
 +                if let Some(guild) = self.core.guilds.first().map(|g| g.id) {
 +                    self.open_server_settings(guild);
++                }
++            }
++            "server-notifications" => {
++                if let Some(guild) = self.core.guilds.first().map(|g| g.id) {
++                    self.open_server_notifications(guild);
++                }
++            }
++            "server-privacy" => {
++                if let Some(guild) = self.core.guilds.first().map(|g| g.id) {
++                    self.open_server_privacy(guild);
++                }
++            }
++            "server-leave" => {
++                if let Some(guild) = self.core.guilds.first().map(|g| g.id) {
++                    self.open_server_leave(guild);
 +                }
 +            }
 +            "onboarding" => {
@@ -3724,6 +3811,15 @@ index 00000000..11589527
 +    if s.server_menu_for.is_some() {
 +        root = root.child(server_settings::server_menu(s));
 +    }
++    if s.server_notifications_for.is_some() {
++        root = root.child(server_settings::notifications_dialog(s));
++    }
++    if s.server_privacy_for.is_some() {
++        root = root.child(server_settings::privacy_dialog(s));
++    }
++    if s.server_leave_for.is_some() {
++        root = root.child(server_settings::leave_dialog(s));
++    }
 +    if s.core.onboarding.flow.is_some() {
 +        root = root.child(onboarding::dialog(s));
 +    }
@@ -3889,6 +3985,9 @@ index 00000000..11589527
 +            ("settings", |s| s.apply_scene("settings")),
 +            ("server-menu", |s| s.apply_scene("server-menu")),
 +            ("server-settings", |s| s.apply_scene("server-settings")),
++            ("server-notifications", |s| s.apply_scene("server-notifications")),
++            ("server-privacy", |s| s.apply_scene("server-privacy")),
++            ("server-leave", |s| s.apply_scene("server-leave")),
 +            ("onboarding", |s| s.apply_scene("onboarding")),
 +            ("menu", |s| s.apply_scene("menu")),
 +            ("spoiler", |s| s.apply_scene("spoiler")),
@@ -3932,6 +4031,9 @@ index 00000000..11589527
 +                if a.join_server_open { a.join_server_open = false; consumed = true; }
 +                if a.channel_menu_for.is_some() { a.channel_menu_for = None; consumed = true; }
 +                if a.server_menu_for.is_some() { a.server_menu_for = None; consumed = true; }
++                if a.server_notifications_for.is_some() { a.server_notifications_for = None; a.server_notification_edits = Default::default(); consumed = true; }
++                if a.server_privacy_for.is_some() { a.server_privacy_for = None; consumed = true; }
++                if a.server_leave_for.is_some() { a.server_leave_for = None; consumed = true; }
 +                if a.server_settings_page.is_some() { a.close_server_settings(); consumed = true; }
 +                if a.core.onboarding.flow.is_some() { onboarding::close(a); consumed = true; }
 +                if a.menu_for.is_some() { a.menu_for = None; consumed = true; }
@@ -4122,6 +4224,32 @@ index 00000000..11589527
 +            assert!(has_key(&rt, &format!("settings-nav-{id}")), "nav entry {id}");
 +        }
 +        assert_eq!(pages::SETTINGS_PAGES.len(), 16, "egui Page::ALL parity count");
++    }
++
++    #[test]
++    fn server_menu_action_dialogs_mount() {
++        let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
++        rt.frame(0.0);
++        let guild = rt.state.core.guilds.first().expect("demo guild").id;
++        for (scene, key) in [
++            ("server-notifications", "server-notifications-dialog"),
++            ("server-privacy", "server-privacy-dialog"),
++            ("server-leave", "server-leave-dialog"),
++        ] {
++            rt.state.apply_scene(scene);
++            rt.invalidate();
++            rt.frame(0.0);
++            for _ in 0..2 { rt.frame(1.0 / 120.0); }
++            assert!(has_key(&rt, key), "{scene} mounted {key}");
++        }
++        rt.state.open_server_notifications(guild);
++        assert!(rt.state.server_notifications_for.is_some());
++        rt.state.server_notifications_for = None;
++        rt.state.open_server_privacy(guild);
++        assert!(rt.state.server_privacy_for.is_some());
++        rt.state.server_privacy_for = None;
++        rt.state.open_server_leave(guild);
++        assert!(rt.state.server_leave_for.is_some());
 +    }
 +
 +    #[test]
@@ -11200,10 +11328,10 @@ index 00000000..2162b11f
 +}
 diff --git a/tools/rune-shell/src/server_settings.rs b/tools/rune-shell/src/server_settings.rs
 new file mode 100644
-index 00000000..7ce07a23
+index 00000000..4a98f7cb
 --- /dev/null
 +++ b/tools/rune-shell/src/server_settings.rs
-@@ -0,0 +1,819 @@
+@@ -0,0 +1,1261 @@
 +//! Server context menu and server settings shell (egui parity).
 +//!
 +//! Mirrors `crates/ui/src/server_menu.rs` and the 10-page
@@ -11330,6 +11458,10 @@ index 00000000..7ce07a23
 +}
 +
 +fn card(key: &str, body: El) -> El {
++    card_box(key, body)
++}
++
++fn card_box(key: &str, body: El) -> El {
 +    col()
 +        .key(key.to_owned())
 +        .w_full()
@@ -11420,6 +11552,26 @@ index 00000000..7ce07a23
 +                .key("server-menu-title"),
 +        );
 +    menu = menu.child(action_row(
++        "server-menu-notifications",
++        t("server-notifications-title"),
++        move |a| a.open_server_notifications(guild),
++    ));
++    menu = menu.child(action_row(
++        "server-menu-privacy",
++        t("server-privacy-title"),
++        move |a| a.open_server_privacy(guild),
++    ));
++    if s.core.can_mark_guild_read(guild) {
++        menu = menu.child(action_row(
++            "server-menu-read",
++            t("server-menu-read-item-mark-as-read"),
++            move |a| {
++                let cmd = a.core.prepare_mark_guild_read(guild);
++                a.drain(cmd);
++            },
++        ));
++    }
++    menu = menu.child(action_row(
 +        "server-menu-settings",
 +        t("server-menu-settings-item-server-settings"),
 +        move |a| a.open_server_settings(guild),
@@ -11448,12 +11600,430 @@ index 00000000..7ce07a23
 +            })
 +            .child(body_text(t("server-menu-copy-id-item-copy-server-id")).truncate()),
 +    );
++    if s.core.leave_server_reason(guild).is_none() {
++        menu = menu.child(action_row(
++            "server-menu-leave",
++            t("server-menu-leave-item-leave-server"),
++            move |a| a.open_server_leave(guild),
++        ));
++    }
 +    menu = menu.child(action_row(
 +        "server-menu-close",
 +        t("forwarding-show-cancel"),
 +        |a| a.server_menu_for = None,
 +    ));
 +    menu
++}
++
++fn dialog_button(
++    key: &str,
++    label: String,
++    enabled: bool,
++    primary: bool,
++    on_press: impl Fn(&mut App) + 'static,
++) -> El {
++    let button = el()
++        .key(key.to_owned())
++        .radius(6.0)
++        .fill(if !enabled {
++            col_input()
++        } else if primary {
++            crate::azure()
++        } else {
++            col_input()
++        })
++        .px(14.0)
++        .py(8.0)
++        .center()
++        .child(
++            body_text(label).color(if enabled { col_strong() } else { col_muted() }),
++        );
++    if enabled {
++        button.on_press(move |a: &mut App| {
++            on_press(a);
++            a.core.revision += 1;
++        })
++    } else {
++        button
++    }
++}
++
++fn dialog_header(title_key: &str, subtitle: String, close_key: &str, on_close: impl Fn(&mut App) + 'static) -> El {
++    row()
++        .w_full()
++        .center_y()
++        .gap(8.0)
++        .child(
++            col()
++                .grow(1.0)
++                .child(
++                    text(t(title_key))
++                        .font(TextStyle::new(18.0, 600.0))
++                        .color(col_strong())
++                        .key("server-dialog-title"),
++                )
++                .child(muted_text(subtitle).key("server-dialog-subtitle")),
++        )
++        .child(
++            el()
++                .key(close_key.to_owned())
++                .w(28.0)
++                .h(28.0)
++                .radius(14.0)
++                .fill(col_input())
++                .center()
++                .on_press(move |a: &mut App| {
++                    on_close(a);
++                    a.core.revision += 1;
++                })
++                .child(chrome_icon(&rune_kit_core::glyphs::CLOSE, 15.0)),
++        )
++}
++
++pub fn notifications_dialog(s: &App) -> El {
++    let Some(guild) = s.server_notifications_for else {
++        return el().key("server-notifications-missing").w(0.0).h(0.0);
++    };
++    let name = s
++        .core
++        .guild(guild)
++        .map(|g| g.name.clone())
++        .unwrap_or_else(|| format!("Server {}", guild.0));
++    let current = s.core.server_notification_settings(guild);
++    let edits = s.server_notification_edits;
++    let pending = s.core.server_action_pending();
++    let available = s.core.can_update_server_notifications(guild);
++    let mut card = col()
++        .key("server-notifications-dialog")
++        .w_full()
++        .gap(10.0)
++        .child(dialog_header(
++            "server-notifications-title",
++            name,
++            "server-notifications-close",
++            |a| {
++                a.server_notifications_for = None;
++                a.server_notification_edits = Default::default();
++            },
++        ));
++
++    let level = edits.level.or(current.level);
++    let default_key = match s
++        .core
++        .guild(guild)
++        .and_then(|g| g.default_message_notifications)
++    {
++        Some(0) => "server-notifications-default-all",
++        Some(1) => "server-notifications-default-mentions",
++        _ => "server-notifications-default-unknown",
++    };
++    let mut levels = col().key("server-notification-levels").w_full().gap(2.0);
++    for (value, key) in [
++        (3, "server-notifications-default"),
++        (0, "server-notifications-all"),
++        (1, "server-notifications-mentions"),
++        (2, "server-notifications-nothing"),
++    ] {
++        let hint = (value == 3).then(|| t(default_key));
++        levels = levels.child(radio_row(
++            &format!("server-notification-level-{value}"),
++            t(key),
++            hint,
++            level == Some(value),
++            move |a: &mut App| {
++                a.server_notification_edits.level = Some(value);
++            },
++        ));
++    }
++    card = card.child(card_box("server-notification-level-card", levels));
++
++    let muted = edits.muted.or(current.muted).unwrap_or(false);
++    let everyone = edits.suppress_everyone.or(current.suppress_everyone).unwrap_or(false);
++    let roles = edits.suppress_roles.or(current.suppress_roles).unwrap_or(false);
++    let mut switches = col().key("server-notification-switches").w_full().gap(2.0);
++    switches = switches.child(crate::pages::switch_row(
++        "server-notification-mute",
++        t("server-notifications-mute"),
++        None,
++        muted,
++        move |a: &mut App| a.server_notification_edits.muted = Some(!muted),
++    ));
++    switches = switches.child(crate::pages::switch_row(
++        "server-notification-everyone",
++        t("server-notifications-everyone"),
++        None,
++        everyone,
++        move |a: &mut App| a.server_notification_edits.suppress_everyone = Some(!everyone),
++    ));
++    switches = switches.child(crate::pages::switch_row(
++        "server-notification-roles",
++        t("server-notifications-roles"),
++        None,
++        roles,
++        move |a: &mut App| a.server_notification_edits.suppress_roles = Some(!roles),
++    ));
++    card = card.child(card_box("server-notification-switch-card", switches));
++    card = card.child(
++        muted_text(t("server-notifications-overrides"))
++            .key("server-notifications-overrides"),
++    );
++    if current.level.is_none() || current.muted.is_none() {
++        card = card.child(
++            muted_text(t("server-notifications-unknown"))
++                .color(Color::srgb(0xefb34d))
++                .key("server-notifications-unknown"),
++        );
++    }
++    if !available && !pending {
++        card = card.child(
++            muted_text(t("server-notifications-offline"))
++                .color(Color::srgb(0xefb34d))
++                .key("server-notifications-offline"),
++        );
++    }
++    if let Some(status) = s.core.server_action_status(guild) {
++        card = card.child(muted_text(status.to_owned()).key("server-notification-status"));
++    }
++    if s.core.demo {
++        card = card.child(
++            muted_text(t("server-menu-show-offline-preview-no-server-changes"))
++                .key("server-notifications-demo"),
++        );
++    }
++    let dirty = edits != client_core::server_actions::NotificationOptions::default();
++    card = card.child(
++        row()
++            .w_full()
++            .justify_end()
++            .gap(8.0)
++            .child(dialog_button(
++                "server-notifications-close-footer",
++                t("server-menu-show-close"),
++                true,
++                false,
++                |a| {
++                    a.server_notifications_for = None;
++                    a.server_notification_edits = Default::default();
++                },
++            ))
++            .child(dialog_button(
++                "server-notifications-save",
++                t(if pending {
++                    "server-notifications-saving"
++                } else {
++                    "server-notifications-save"
++                }),
++                available && !pending && dirty,
++                true,
++                |a| a.save_server_notifications_draft(),
++            )),
++    );
++    crate::overlays::modal_layer("server-notifications-modal", 440.0, card)
++}
++
++pub fn privacy_dialog(s: &App) -> El {
++    let Some(guild) = s.server_privacy_for else {
++        return el().key("server-privacy-missing").w(0.0).h(0.0);
++    };
++    let name = s
++        .core
++        .guild(guild)
++        .map(|g| g.name.clone())
++        .unwrap_or_else(|| format!("Server {}", guild.0));
++    let snapshot = s.core.messaging_permissions.snapshot.as_ref();
++    let pending = s.core.messaging_permissions.pending;
++    let enabled = snapshot.is_some() && !pending;
++    let allow = snapshot.is_none_or(|value| value.allow_dms(Some(guild)));
++    let filter = snapshot.is_none_or(|value| value.filter_requests(Some(guild)));
++    let share = snapshot.is_none_or(|value| value.share_activity(guild));
++    let joining = snapshot.is_none_or(|value| value.activity_joining(guild));
++    let mut card = col()
++        .key("server-privacy-dialog")
++        .w_full()
++        .gap(10.0)
++        .child(dialog_header(
++            "server-privacy-title",
++            name,
++            "server-privacy-close",
++            |a| a.server_privacy_for = None,
++        ));
++    let mut rows = col().key("server-privacy-switches").w_full().gap(2.0);
++    rows = rows.child(crate::pages::switch_row(
++        "server-privacy-dms",
++        t("server-privacy-dms"),
++        Some(t("server-privacy-dms-detail")),
++        allow,
++        move |a: &mut App| {
++            if enabled {
++                a.update_server_privacy(model::messaging_permissions::Change::AllowGuildDms(
++                    guild, !allow,
++                ));
++            }
++        },
++    ));
++    rows = rows.child(crate::pages::switch_row(
++        "server-privacy-requests",
++        t("server-privacy-requests"),
++        Some(t("server-privacy-requests-detail")),
++        filter,
++        move |a: &mut App| {
++            if enabled && allow {
++                a.update_server_privacy(
++                    model::messaging_permissions::Change::FilterGuildRequests(guild, !filter),
++                );
++            }
++        },
++    ));
++    rows = rows.child(crate::pages::switch_row(
++        "server-privacy-activity",
++        t("server-privacy-activity"),
++        Some(t("server-privacy-activity-detail")),
++        share,
++        move |a: &mut App| {
++            if enabled {
++                a.update_server_privacy(
++                    model::messaging_permissions::Change::ShareGuildActivity(guild, !share),
++                );
++            }
++        },
++    ));
++    rows = rows.child(crate::pages::switch_row(
++        "server-privacy-joining",
++        t("server-privacy-joining"),
++        Some(t("server-privacy-joining-detail")),
++        joining,
++        move |a: &mut App| {
++            if enabled {
++                a.update_server_privacy(
++                    model::messaging_permissions::Change::GuildActivityJoining(guild, !joining),
++                );
++            }
++        },
++    ));
++    card = card.child(card_box("server-privacy-switch-card", rows));
++    if pending {
++        let key = if snapshot.is_some() {
++            "messaging-permissions-messaging-permissions-settings-saving"
++        } else {
++            "messaging-permissions-messaging-permissions-settings-loading-your-preferences"
++        };
++        card = card.child(muted_text(t(key)).key("server-privacy-pending"));
++    }
++    if let Some(error) = s.core.messaging_permissions.error {
++        card = card.child(
++            muted_text(error.label())
++                .color(Color::srgb(0xef5561))
++                .key("server-privacy-error"),
++        );
++        if !pending {
++            card = card.child(dialog_button(
++                "server-privacy-retry",
++                t("messaging-permissions-messaging-permissions-settings-try-again"),
++                true,
++                false,
++                |a| {
++                    let cmd = a.core.request_messaging_permissions();
++                    a.drain(cmd);
++                },
++            ));
++        }
++    }
++    if s.core.demo {
++        card = card.child(
++            muted_text(t("server-menu-show-offline-preview-no-server-changes"))
++                .key("server-privacy-demo"),
++        );
++    }
++    card = card.child(
++        row()
++            .w_full()
++            .justify_end()
++            .child(dialog_button(
++                "server-privacy-done",
++                t("server-privacy-done"),
++                true,
++                true,
++                |a| a.server_privacy_for = None,
++            )),
++    );
++    crate::overlays::modal_layer("server-privacy-modal", 440.0, card)
++}
++
++pub fn leave_dialog(s: &App) -> El {
++    let Some(guild) = s.server_leave_for else {
++        return el().key("server-leave-missing").w(0.0).h(0.0);
++    };
++    let name = s
++        .core
++        .guild(guild)
++        .map(|g| g.name.clone())
++        .unwrap_or_else(|| format!("Server {}", guild.0));
++    let pending = s.core.server_action_pending();
++    let reason = s.core.leave_server_reason(guild);
++    let mut card = col()
++        .key("server-leave-dialog")
++        .w_full()
++        .gap(10.0)
++        .child(dialog_header(
++            "server-menu-show-leave-server",
++            name.clone(),
++            "server-leave-close",
++            |a| a.server_leave_for = None,
++        ))
++        .child(body_text(format!(
++            "{} {name}? {}",
++            t("server-menu-show-are-you-sure-you-want-to-leave"),
++            t("server-menu-show-you-will-not-be-able-to-rejoin-this-server-unless")
++        )));
++    if let Some(reason) = reason {
++        card = card.child(
++            muted_text(reason.to_owned())
++                .color(Color::srgb(0xefb34d))
++                .key("server-leave-reason"),
++        );
++    }
++    if let Some(status) = s.core.server_action_status(guild) {
++        card = card.child(
++            muted_text(status.to_owned())
++                .color(Color::srgb(0xef5561))
++                .key("server-leave-status"),
++        );
++    }
++    if s.core.demo {
++        card = card.child(
++            muted_text(t("server-menu-show-offline-preview-no-server-changes"))
++                .key("server-leave-demo"),
++        );
++    }
++    card = card.child(
++        row()
++            .w_full()
++            .justify_end()
++            .gap(8.0)
++            .child(dialog_button(
++                "server-leave-cancel",
++                t(if pending {
++                    "server-menu-show-close"
++                } else {
++                    "server-menu-show-cancel"
++                }),
++                true,
++                false,
++                |a| a.server_leave_for = None,
++            ))
++            .child(dialog_button(
++                "server-leave-confirm",
++                t(if pending {
++                    "server-menu-show-leaving"
++                } else {
++                    "server-menu-show-leave-server-2"
++                }),
++                !pending && reason.is_none(),
++                true,
++                |a| a.confirm_leave_server(),
++            )),
++    );
++    crate::overlays::modal_layer("server-leave-modal", 440.0, card)
 +}
 +
 +// ---------- Server settings shell ----------

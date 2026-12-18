@@ -1,4 +1,4 @@
-From 36d6188f211c8bce05844e56393d8d9a696552ab Mon Sep 17 00:00:00 2001
+From 84864225c2fff8af533c1b991163b76120976518 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 6/6] packaging(flatpak): ship Rune shell under same app-id

@@ -1,4 +1,4 @@
-From 9dd1d3bb328a67e0cbe698e4dfc41adf551cb2bd Mon Sep 17 00:00:00 2001
+From 83aa2b482869530c1b12ed4d3e0a487bfa57e94d Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 4/6] test(rune-spikes): headless spike harnesses for the Rune
