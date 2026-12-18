@@ -143,6 +143,13 @@ if [ "$mode" = "lockfile" ]; then
 	(
 		cd "$repo"
 		cargo generate-lockfile --manifest-path tools/rune-shell/Cargo.toml
+		# crates/extensions pins wasmi =2.0.4, whose caret deps otherwise
+		# resolve to wasmi_ir/core/collections 2.0.6 (renamed ops break
+		# wasmi 2.0.4's dispatch loop). Pin the whole family, as before.
+		cargo update --manifest-path tools/rune-shell/Cargo.toml -p wasmi_ir --precise 2.0.4
+		cargo update --manifest-path tools/rune-shell/Cargo.toml -p wasmi_core --precise 2.0.4
+		cargo update --manifest-path tools/rune-shell/Cargo.toml -p wasmi_collections --precise 2.0.4
+		cargo update --manifest-path tools/rune-shell/Cargo.toml -p wasmi --precise 2.0.4
 	)
 	if [ ! -f "$repo/tools/rune-shell/Cargo.lock" ]; then
 		echo "refresh-rune-patches: Cargo did not generate tools/rune-shell/Cargo.lock" >&2
