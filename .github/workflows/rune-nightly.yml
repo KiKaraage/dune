@@ -194,7 +194,7 @@ jobs:
           persist-credentials: false
 
       - name: Download pinned tarball
-        uses: actions/download-artifact@v7.0.1
+        uses: actions/download-artifact@v8.0.2
         with:
           name: serein-rune-pinned-tarball
           path: artifacts
