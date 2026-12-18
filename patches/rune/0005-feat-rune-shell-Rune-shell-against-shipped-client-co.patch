@@ -1,4 +1,4 @@
-From 7ef2d25bc64d331a3fcbf6d25ca18920883b6e8e Mon Sep 17 00:00:00 2001
+From 84c5a1d777249b9a1dfbea6455e877c25a245513 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -1082,7 +1082,7 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..7f0f040d
+index 00000000..ee11d74f
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
 @@ -0,0 +1,3436 @@
@@ -1733,7 +1733,7 @@ index 00000000..7f0f040d
 +
 +    fn close_server_settings(&mut self) {
 +        if self.core.server_settings.saving {
-+            self.notify("Wait for the current server settings save to finish.".into());
++            self.notify("Wait for the current server settings save to finish.");
 +            return;
 +        }
 +        self.core.close_server_settings();
@@ -1786,7 +1786,7 @@ index 00000000..7f0f040d
 +
 +    fn save_server_settings_draft(&mut self) {
 +        let Some(baseline) = self.server_settings_baseline.clone() else {
-+            self.notify("Load the server settings before saving.".into());
++            self.notify("Load the server settings before saving.");
 +            return;
 +        };
 +        let Some(mut draft) = self.server_settings_draft.clone() else {
@@ -1797,14 +1797,14 @@ index 00000000..7f0f040d
 +        self.server_settings_draft = Some(draft.clone());
 +        let edit = model::server_settings::Edit::between(&baseline, &draft);
 +        if edit.is_empty() {
-+            self.notify("No server settings changes to save.".into());
++            self.notify("No server settings changes to save.");
 +            return;
 +        }
 +        let cmd = self.core.save_server_settings(edit);
 +        if cmd.is_none() {
 +            self.notify(self.core.status.to_owned());
 +        } else {
-+            self.notify("Saving server settings…".into());
++            self.notify("Saving server settings…");
 +        }
 +        self.drain(cmd);
 +        self.core.revision += 1;

@@ -1,4 +1,4 @@
-From 9ab63fc23543d0ab4fc08fa876f6df9b0c55274d Mon Sep 17 00:00:00 2001
+From 2c6f4b9054d99a048485b5845270395e1e67bf38 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 2/6] i18n(rune): add rune-nav keys to all shipped catalogs
