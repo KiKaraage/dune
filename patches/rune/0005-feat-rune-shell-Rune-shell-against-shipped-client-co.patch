@@ -1,4 +1,4 @@
-From 9c5d976a80afadfefbd663067e8307b047614dbd Mon Sep 17 00:00:00 2001
+From f7f5156616ae61a42cc1f86828a9afba3295e0b6 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -1088,7 +1088,7 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..6d5acd01
+index 00000000..1a4d3a0c
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
 @@ -0,0 +1,3758 @@
@@ -1889,7 +1889,7 @@ index 00000000..6d5acd01
 +            .unwrap_or_default();
 +        self.thread_create_channel = Some(channel);
 +        self.thread_for = message;
-+        self.thread_name_edit = TextEdit::new(suggested.chars().take(100).collect());
++        self.thread_name_edit = TextEdit::new(suggested.chars().take(100).collect::<String>());
 +        self.menu_for = None;
 +        self.core.revision += 1;
 +    }
@@ -13358,7 +13358,7 @@ index 00000000..b04b6a60
 +}
 diff --git a/tools/rune-shell/src/thread_create.rs b/tools/rune-shell/src/thread_create.rs
 new file mode 100644
-index 00000000..87827a26
+index 00000000..32ab544a
 --- /dev/null
 +++ b/tools/rune-shell/src/thread_create.rs
 @@ -0,0 +1,188 @@
@@ -13369,7 +13369,7 @@ index 00000000..87827a26
 +//! `client_core::State::request_channel_action` with `Action::CreateThread`.
 +
 +use rune::{El, TextStyle, col, el, row, text};
-+use crate::{App, body_text, chrome_icon, col_faint, col_input, col_muted, col_sidebar, col_strong, muted_text};
++use crate::{App, body_text, chrome_icon, col_faint, col_input, col_muted, col_strong, muted_text};
 +
 +fn t(key: &str) -> String {
 +    crate::i18n::translate(key)

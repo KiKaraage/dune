@@ -1,4 +1,4 @@
-From a84c2254e6326dfb5c1eaf157b1f10b2693b0e72 Mon Sep 17 00:00:00 2001
+From 54b796c71a45f4d58b09c8d44482318af0bf0d51 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 1/6] build(rune): exclude standalone Rune workspaces from
