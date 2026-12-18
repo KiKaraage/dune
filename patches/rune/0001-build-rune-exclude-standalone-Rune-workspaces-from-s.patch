@@ -1,0 +1,43 @@
+From 27da4170884b71e7c572379b83a3d436f28573c5 Mon Sep 17 00:00:00 2001
+From: Serein Rune patchgen <rune@localhost>
+Date: Fri, 18 Dec 2026 07:07:32 +0000
+Subject: [PATCH 1/8] build(rune): exclude standalone Rune workspaces from
+ shipped workspace
+
+---
+ .gitignore | 6 ++++++
+ Cargo.toml | 4 ++++
+ 2 files changed, 10 insertions(+)
+
+diff --git a/.gitignore b/.gitignore
+index 14d756f8..70ad34bb 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -7,3 +7,9 @@
+ .DS_Store
+ node_modules/
+ __pycache__/
++# Standalone Rune workspace build dirs (own target, own resolution).
++/tools/rune-shell/target/
++/tools/rune-spikes/target/
++# The spikes regenerate their lockfile on demand; only the shell's lockfile
++# is tracked (it pins the wasmi family, journal J18).
++/tools/rune-spikes/Cargo.lock
+diff --git a/Cargo.toml b/Cargo.toml
+index 833cb8c7..35316588 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,6 +1,10 @@
+ [workspace]
+ members = ["apps/desktop", "crates/*", "tools/*"]
+ default-members = ["apps/desktop"]
++# Standalone spike harnesses and the milestone-1 gate shell for the Rune
++# port RFC (docs/rune-ui-rfc.md); they carry their own workspace and must
++# not join the shipped build.
++exclude = ["tools/rune-spikes", "tools/rune-shell"]
+ resolver = "3"
+ 
+ [workspace.package]
+-- 
+2.43.0
+

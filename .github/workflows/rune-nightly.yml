@@ -1,0 +1,195 @@
+# Serein x Rune port nightly canary.
+#
+# Lives in the patch-home repo (default branch: main). GitHub only runs
+# scheduled workflows from the default branch, and cache save-if is armed on
+# that branch; workflow_dispatch works from a feature branch.
+#
+# Pinned lane checks out upstream Serein at patches/rune/BASE; canary lane
+# tracks latest upstream/main. Applies the maintained patch series with git am,
+# runs the Rune shell tests, and builds x64-only artifacts: tarball (both
+# lanes) and Flatpak (pinned lane). A manual CI-only job can regenerate the
+# standalone shell lockfile patch and upload it as an artifact.
+name: rune-nightly
+
+on:
+  schedule:
+    - cron: '23 4 * * *'  # daily canary; adjust as needed
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Override upstream Serein SHA/ref for the pinned lane (blank = patches/rune/BASE)'
+        required: false
+        default: ''
+      regenerate_lockfile:
+        description: 'Run the CI-only Cargo lockfile regeneration job and upload the 0008 patch artifact'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  UPSTREAM_REPO: ViceVerse-cz/Serein
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pinned lane: proves the series as-pinned applies and builds.
+          - lane: pinned
+            upstream_ref: ''  # resolved from patches/rune/BASE or dispatch input
+          # Canary lane: proves today's upstream/main hasn't drifted past us.
+          - lane: latest
+            upstream_ref: main
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          path: patch-home
+
+      - name: Resolve upstream ref
+        id: ref
+        working-directory: patch-home
+        env:
+          LANE: ${{ matrix.lane }}
+          INPUT_BASE: ${{ inputs.base }}
+          MATRIX_REF: ${{ matrix.upstream_ref }}
+        run: |
+          set -eu
+          upstream="https://github.com/${UPSTREAM_REPO}.git"
+          if [ "$LANE" = "pinned" ]; then
+            if [ -n "$INPUT_BASE" ]; then
+              ref=$INPUT_BASE
+            else
+              ref=$(tr -d '[:space:]' < patches/rune/BASE)
+            fi
+          else
+            ref=$MATRIX_REF
+          fi
+          # Resolve movable refs to a full SHA so both matrix lanes check out
+          # an immutable upstream tree. If the input is already a SHA (or not
+          # advertised as a ref), fall back to checking it out directly.
+          sha=$(git ls-remote "$upstream" "$ref" 2>/dev/null | head -n 1 | cut -f1)
+          if [ -z "$sha" ]; then
+            sha=$ref
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ steps.ref.outputs.sha }}
+          persist-credentials: false
+          path: serein
+
+      - name: Install Linux build dependencies
+        working-directory: serein
+        run: |
+          sudo bash packaging/linux/install-build-deps.sh
+          sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      # Swatinem/rust-cache, same action Serein's ci.yml uses. The Rune shell
+      # is its OWN workspace (tools/rune-shell has its own [workspace]), so it
+      # gets its own workspaces entry and target dir; the cache key is distinct
+      # per lane. save-if is default-branch-only by design.
+      - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          workspaces: |
+            serein -> target
+            serein/tools/rune-shell -> target
+          key: rune-${{ matrix.lane }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+      - name: Apply Rune patch series
+        run: bash patch-home/tools/apply-rune-patches.sh serein patch-home/patches/rune
+
+      - name: Rune shell tests
+        working-directory: serein/tools/rune-shell
+        run: cargo test --locked
+
+      - name: Build tarball (x64)
+        working-directory: serein
+        run: |
+          set -eu
+          cargo build --release --locked --manifest-path tools/rune-shell/Cargo.toml \
+            --target-dir tools/rune-shell/target
+          rm -rf dist-pkg
+          mkdir -p dist-pkg/share/applications dist-pkg/share/icons
+          install -m755 tools/rune-shell/target/release/rune-shell dist-pkg/serein
+          install -m644 packaging/linux/serein.desktop \
+            dist-pkg/share/applications/cz.viceverse.serein.desktop
+          cp -a packaging/linux/hicolor dist-pkg/share/icons/hicolor
+          desktop-file-validate dist-pkg/share/applications/cz.viceverse.serein.desktop
+          tar -czf "serein-rune-${{ matrix.lane }}-linux-x86_64.tar.gz" -C dist-pkg .
+
+      - name: Install Flatpak build environment
+        if: matrix.lane == 'pinned'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive --no-related flathub \
+            org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
+
+      - name: Build Flatpak (x64, pinned lane only — canary stops at tests+tarball)
+        if: matrix.lane == 'pinned'
+        working-directory: serein
+        run: |
+          python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
+          python3 packaging/flatpak/build.py target/flatpak-build
+
+      - name: Upload tarball artifact
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: serein-rune-${{ matrix.lane }}-tarball
+          path: serein/serein-rune-${{ matrix.lane }}-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Flatpak artifact
+        if: matrix.lane == 'pinned'
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: serein-rune-pinned-flatpak
+          path: serein/target/flatpak-build/Serein-linux.flatpak
+          if-no-files-found: error
+          retention-days: 14
+
+  lockfile-patch:
+    if: github.event_name == 'workflow_dispatch' && inputs.regenerate_lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+
+      - name: Regenerate shell lockfile patch in CI
+        run: |
+          set -eu
+          base=$(cat patches/rune/BASE)
+          bash tools/refresh-rune-patches.sh \
+            --ci-regenerate-lockfile \
+            --out "$GITHUB_WORKSPACE/ci-artifacts" \
+            "$base"
+
+      - name: Upload regenerated lockfile patch
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: rune-lockfile-patch
+          path: ci-artifacts/0008-*.patch
+          if-no-files-found: error
+          retention-days: 14

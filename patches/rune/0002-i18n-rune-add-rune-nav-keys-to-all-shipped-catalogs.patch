@@ -1,0 +1,326 @@
+From e703e6f44e4ef1732af7685a710d47de4296a06a Mon Sep 17 00:00:00 2001
+From: Serein Rune patchgen <rune@localhost>
+Date: Fri, 18 Dec 2026 07:07:32 +0000
+Subject: [PATCH 2/8] i18n(rune): add rune-nav keys to all shipped catalogs
+
+---
+ crates/ui/locales/cs/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/de/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/en-US/main.ftl | 12 ++++++++++++
+ crates/ui/locales/es/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/fr/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/it/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/ja/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/ko/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/pl/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/pt-BR/main.ftl | 12 ++++++++++++
+ crates/ui/locales/ru/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/tr/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/vi/main.ftl    | 12 ++++++++++++
+ crates/ui/locales/zh-CN/main.ftl | 12 ++++++++++++
+ crates/ui/locales/zh-TW/main.ftl | 12 ++++++++++++
+ 15 files changed, 180 insertions(+)
+
+diff --git a/crates/ui/locales/cs/main.ftl b/crates/ui/locales/cs/main.ftl
+index 33544764..fade9e8e 100644
+--- a/crates/ui/locales/cs/main.ftl
++++ b/crates/ui/locales/cs/main.ftl
+@@ -5588,3 +5588,15 @@ guild-tag-error-capacity = Požadavek nebo odpověď s informacemi o serveru př
+ guild-tag-error-forbidden = Přístup odepřen.
+ guild-tag-error-rate-limited = Překročen limit požadavků. Chvíli počkejte a zkuste to znovu.
+ guild-tag-error-network = Připojení se nezdařilo.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Servery
++rune-nav-chat = Chat
++rune-nav-settings = Nastavení
++rune-nav-message-placeholder = Zpráva
++rune-nav-reveal-spoiler = Zobrazit spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (výchozí)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Vlastní nainstalované písmo
++rune-font-current = Aktuální: { $family }
+diff --git a/crates/ui/locales/de/main.ftl b/crates/ui/locales/de/main.ftl
+index a71238e4..e50c6b70 100644
+--- a/crates/ui/locales/de/main.ftl
++++ b/crates/ui/locales/de/main.ftl
+@@ -5560,3 +5560,15 @@ guild-tag-error-capacity = Anfrage oder Antwort zu den Serverinformationen hat d
+ guild-tag-error-forbidden = Zugriff verweigert.
+ guild-tag-error-rate-limited = Ratenlimit erreicht. Warte einen Moment und versuche es erneut.
+ guild-tag-error-network = Verbindung fehlgeschlagen.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Server
++rune-nav-chat = Chat
++rune-nav-settings = Einstellungen
++rune-nav-message-placeholder = Nachricht
++rune-nav-reveal-spoiler = Spoiler enthüllen
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (Standard)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Benutzerdefinierte installierte Schriftart
++rune-font-current = Aktuell: { $family }
+diff --git a/crates/ui/locales/en-US/main.ftl b/crates/ui/locales/en-US/main.ftl
+index f5df241c..4db23087 100644
+--- a/crates/ui/locales/en-US/main.ftl
++++ b/crates/ui/locales/en-US/main.ftl
+@@ -5635,3 +5635,15 @@ guild-tag-error-capacity = Server info request or response exceeded safe capacit
+ guild-tag-error-forbidden = Permission denied.
+ guild-tag-error-rate-limited = Rate limited. Wait a moment and try again.
+ guild-tag-error-network = Connection failed.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Servers
++rune-nav-chat = Chat
++rune-nav-settings = Settings
++rune-nav-message-placeholder = Message
++rune-nav-reveal-spoiler = Reveal spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (default)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Custom installed font
++rune-font-current = Current: { $family }
+diff --git a/crates/ui/locales/es/main.ftl b/crates/ui/locales/es/main.ftl
+index 9cb5e872..330bd5b0 100644
+--- a/crates/ui/locales/es/main.ftl
++++ b/crates/ui/locales/es/main.ftl
+@@ -5565,3 +5565,15 @@ guild-tag-error-capacity = La solicitud o respuesta de información del servidor
+ guild-tag-error-forbidden = Permiso denegado.
+ guild-tag-error-rate-limited = Límite de solicitudes alcanzado. Espera un momento e inténtalo de nuevo.
+ guild-tag-error-network = Error de conexión.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Servidores
++rune-nav-chat = Chat
++rune-nav-settings = Ajustes
++rune-nav-message-placeholder = Mensaje
++rune-nav-reveal-spoiler = Revelar spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (predeterminado)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Fuente instalada personalizada
++rune-font-current = Actual: { $family }
+diff --git a/crates/ui/locales/fr/main.ftl b/crates/ui/locales/fr/main.ftl
+index b583c494..e0b5ccc2 100644
+--- a/crates/ui/locales/fr/main.ftl
++++ b/crates/ui/locales/fr/main.ftl
+@@ -5562,3 +5562,15 @@ guild-tag-error-capacity = La requête ou la réponse d'informations du serveur
+ guild-tag-error-forbidden = Autorisation refusée.
+ guild-tag-error-rate-limited = Limite de requêtes atteinte. Patientez un instant puis réessayez.
+ guild-tag-error-network = Échec de la connexion.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Serveurs
++rune-nav-chat = Discussion
++rune-nav-settings = Paramètres
++rune-nav-message-placeholder = Message
++rune-nav-reveal-spoiler = Révéler le spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (par défaut)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Police installée personnalisée
++rune-font-current = Actuel : { $family }
+diff --git a/crates/ui/locales/it/main.ftl b/crates/ui/locales/it/main.ftl
+index 8fead62c..8ead5165 100644
+--- a/crates/ui/locales/it/main.ftl
++++ b/crates/ui/locales/it/main.ftl
+@@ -5562,3 +5562,15 @@ guild-tag-error-capacity = La richiesta o la risposta delle informazioni del ser
+ guild-tag-error-forbidden = Permesso negato.
+ guild-tag-error-rate-limited = Limite di richieste raggiunto. Attendi un momento e riprova.
+ guild-tag-error-network = Connessione non riuscita.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Server
++rune-nav-chat = Chat
++rune-nav-settings = Impostazioni
++rune-nav-message-placeholder = Messaggio
++rune-nav-reveal-spoiler = Rivela spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (predefinito)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Carattere installato personalizzato
++rune-font-current = Corrente: { $family }
+diff --git a/crates/ui/locales/ja/main.ftl b/crates/ui/locales/ja/main.ftl
+index 30034c70..9ce537b8 100644
+--- a/crates/ui/locales/ja/main.ftl
++++ b/crates/ui/locales/ja/main.ftl
+@@ -5537,3 +5537,15 @@ guild-tag-error-capacity = サーバー情報のリクエストまたは応答
+ guild-tag-error-forbidden = 権限がありません。
+ guild-tag-error-rate-limited = レート制限中です。しばらく待ってから再試行してください。
+ guild-tag-error-network = 接続に失敗しました。
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = サーバー
++rune-nav-chat = チャット
++rune-nav-settings = 設定
++rune-nav-message-placeholder = メッセージ
++rune-nav-reveal-spoiler = スポイラーを表示
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk（デフォルト）
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = カスタムインストールフォント
++rune-font-current = 現在：{ $family }
+diff --git a/crates/ui/locales/ko/main.ftl b/crates/ui/locales/ko/main.ftl
+index bbaa8571..1b313d75 100644
+--- a/crates/ui/locales/ko/main.ftl
++++ b/crates/ui/locales/ko/main.ftl
+@@ -5575,3 +5575,15 @@ guild-tag-error-capacity = 서버 정보 요청 또는 응답이 안전 용량
+ guild-tag-error-forbidden = 권한이 거부되었습니다.
+ guild-tag-error-rate-limited = 요청 제한에 도달했습니다. 잠시 후 다시 시도해 주세요.
+ guild-tag-error-network = 연결에 실패했습니다.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = 서버
++rune-nav-chat = 채팅
++rune-nav-settings = 설정
++rune-nav-message-placeholder = 메시지
++rune-nav-reveal-spoiler = 스포일러 표시
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (기본값)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = 사용자 설치 글꼴
++rune-font-current = 현재: { $family }
+diff --git a/crates/ui/locales/pl/main.ftl b/crates/ui/locales/pl/main.ftl
+index 654d7c2d..bf7b5e1d 100644
+--- a/crates/ui/locales/pl/main.ftl
++++ b/crates/ui/locales/pl/main.ftl
+@@ -5585,3 +5585,15 @@ guild-tag-error-capacity = Żądanie lub odpowiedź z informacjami o serwerze pr
+ guild-tag-error-forbidden = Brak uprawnień.
+ guild-tag-error-rate-limited = Przekroczono limit żądań. Poczekaj chwilę i spróbuj ponownie.
+ guild-tag-error-network = Połączenie nie powiodło się.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Serwery
++rune-nav-chat = Czat
++rune-nav-settings = Ustawienia
++rune-nav-message-placeholder = Wiadomość
++rune-nav-reveal-spoiler = Odkryj spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (domyślna)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Niestandardowa zainstalowana czcionka
++rune-font-current = Bieżąca: { $family }
+diff --git a/crates/ui/locales/pt-BR/main.ftl b/crates/ui/locales/pt-BR/main.ftl
+index 21b4a5a5..8c610653 100644
+--- a/crates/ui/locales/pt-BR/main.ftl
++++ b/crates/ui/locales/pt-BR/main.ftl
+@@ -5562,3 +5562,15 @@ guild-tag-error-capacity = A solicitação ou resposta de informações do servi
+ guild-tag-error-forbidden = Permissão negada.
+ guild-tag-error-rate-limited = Limite de solicitações atingido. Aguarde um momento e tente novamente.
+ guild-tag-error-network = Falha na conexão.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Servidores
++rune-nav-chat = Conversa
++rune-nav-settings = Configurações
++rune-nav-message-placeholder = Mensagem
++rune-nav-reveal-spoiler = Revelar spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (padrão)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Fonte instalada personalizada
++rune-font-current = Atual: { $family }
+diff --git a/crates/ui/locales/ru/main.ftl b/crates/ui/locales/ru/main.ftl
+index 74a2d1fd..a1534ceb 100644
+--- a/crates/ui/locales/ru/main.ftl
++++ b/crates/ui/locales/ru/main.ftl
+@@ -5606,3 +5606,15 @@ guild-tag-error-capacity = Запрос или ответ с информаци
+ guild-tag-error-forbidden = Доступ запрещён.
+ guild-tag-error-rate-limited = Превышен лимит запросов. Подождите немного и повторите попытку.
+ guild-tag-error-network = Ошибка подключения.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Серверы
++rune-nav-chat = Чат
++rune-nav-settings = Настройки
++rune-nav-message-placeholder = Сообщение
++rune-nav-reveal-spoiler = Показать спойлер
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (по умолчанию)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Пользовательский установленный шрифт
++rune-font-current = Текущий: { $family }
+diff --git a/crates/ui/locales/tr/main.ftl b/crates/ui/locales/tr/main.ftl
+index dd6951d8..56d843a3 100644
+--- a/crates/ui/locales/tr/main.ftl
++++ b/crates/ui/locales/tr/main.ftl
+@@ -5536,3 +5536,15 @@ guild-tag-error-capacity = Sunucu bilgisi isteği veya yanıtı güvenli kapasit
+ guild-tag-error-forbidden = İzin reddedildi.
+ guild-tag-error-rate-limited = Hız sınırına ulaşıldı. Biraz bekleyip yeniden deneyin.
+ guild-tag-error-network = Bağlantı başarısız oldu.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Sunucular
++rune-nav-chat = Sohbet
++rune-nav-settings = Ayarlar
++rune-nav-message-placeholder = Mesaj
++rune-nav-reveal-spoiler = Spoiler'ı göster
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (varsayılan)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Özel kurulu yazı tipi
++rune-font-current = Geçerli: { $family }
+diff --git a/crates/ui/locales/vi/main.ftl b/crates/ui/locales/vi/main.ftl
+index 04d6044d..2bdc1b57 100644
+--- a/crates/ui/locales/vi/main.ftl
++++ b/crates/ui/locales/vi/main.ftl
+@@ -5611,3 +5611,15 @@ guild-tag-error-capacity = Yêu cầu hoặc phản hồi thông tin máy chủ
+ guild-tag-error-forbidden = Không có quyền truy cập.
+ guild-tag-error-rate-limited = Đã vượt quá giới hạn tốc độ. Vui lòng đợi một lát rồi thử lại.
+ guild-tag-error-network = Kết nối thất bại.
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = Máy chủ
++rune-nav-chat = Trò chuyện
++rune-nav-settings = Cài đặt
++rune-nav-message-placeholder = Tin nhắn
++rune-nav-reveal-spoiler = Hiển thị spoiler
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk (mặc định)
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = Phông chữ đã cài đặt tùy chỉnh
++rune-font-current = Hiện tại: { $family }
+diff --git a/crates/ui/locales/zh-CN/main.ftl b/crates/ui/locales/zh-CN/main.ftl
+index 42b21956..4b3514d7 100644
+--- a/crates/ui/locales/zh-CN/main.ftl
++++ b/crates/ui/locales/zh-CN/main.ftl
+@@ -5567,3 +5567,15 @@ guild-tag-error-capacity = 服务器信息请求或响应超出了安全容量
+ guild-tag-error-forbidden = 权限不足。
+ guild-tag-error-rate-limited = 请求过于频繁，请稍后再试。
+ guild-tag-error-network = 连接失败。
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = 服务器
++rune-nav-chat = 聊天
++rune-nav-settings = 设置
++rune-nav-message-placeholder = 消息
++rune-nav-reveal-spoiler = 显示剧透
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk（默认）
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = 自定义已安装字体
++rune-font-current = 当前：{ $family }
+diff --git a/crates/ui/locales/zh-TW/main.ftl b/crates/ui/locales/zh-TW/main.ftl
+index 3289d30b..c5cdbbd5 100644
+--- a/crates/ui/locales/zh-TW/main.ftl
++++ b/crates/ui/locales/zh-TW/main.ftl
+@@ -5567,3 +5567,15 @@ guild-tag-error-capacity = 伺服器資訊請求或回應超出安全容量上
+ guild-tag-error-forbidden = 權限不足。
+ guild-tag-error-rate-limited = 請求過於頻繁，請稍後再試。
+ guild-tag-error-network = 連線失敗。
++# Rune shell navigation (docs/rune-ui-rfc.md milestone 4).
++rune-nav-servers = 伺服器
++rune-nav-chat = 聊天
++rune-nav-settings = 設定
++rune-nav-message-placeholder = 訊息
++rune-nav-reveal-spoiler = 顯示劇透
++
++# Rune shell interface font picker.
++rune-font-default-hanken = Hanken Grotesk（預設）
++rune-font-inter-variable = Inter Variable
++rune-font-custom-label = 自訂已安裝字型
++rune-font-current = 目前：{ $family }
+-- 
+2.43.0
+
