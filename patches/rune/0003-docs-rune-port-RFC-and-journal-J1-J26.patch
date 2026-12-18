@@ -1,7 +1,7 @@
-From 5de478e8cfdb3ad39b7cbe0267eda7a525688131 Mon Sep 17 00:00:00 2001
+From a2e07efebcf8c00a21fb1e0bb4f721589c6ec779 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
-Subject: [PATCH 3/7] docs(rune): port RFC and journal (J1-J26)
+Subject: [PATCH 3/6] docs(rune): port RFC and journal (J1-J26)
 
 ---
  docs/rune-ui-rfc.md | 1674 +++++++++++++++++++++++++++++++++++++++++++

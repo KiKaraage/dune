@@ -1074,6 +1074,31 @@ GitHub requires the workflow file on the default branch for API dispatch;
 the canary latest lane passed shell tests and tarball, pinned was cancelled
 mid-run to revise the font decision before re-running.
 
+### J28 — 2026-12-18: server settings shell conversion + test isolation
+
+**CI baseline.** The 7-patch text series + static font overlay run on
+`fb2faa47` pinned lane went green end-to-end in CI: `git am`, font overlay,
+`cargo test --locked` in `tools/rune-shell`, x64 tarball, and pinned x64
+Flatpak all passed. The latest-main canary lane failed only one shell test:
+`i18n::tests::rune_font_keys_resolve` saw German because
+`language_switching_rebuilds_bundle` mutated the process-global active
+language while tests ran in parallel. Fixed the test to exercise
+`from_tag`/`bundle_for` directly without mutating global state.
+
+**New conversion increment (egui -> Rune).** Added
+`tools/rune-shell/src/server_settings.rs`: right-click guild-tile server menu
+(Settings, Browse Channels, Copy Server ID, Close) and a full-window 10-page
+server settings shell matching `crates/ui/src/server_settings.rs` page order
+(Profile, Engagement, Safety, Emoji, Stickers, Members, Roles, Invites,
+Integrations, Audit Log). Profile/Engagement/Safety edit a session-local
+draft and drain `State::save_server_settings`; admin pages read the scoped
+`server_admin` views and drain the same load commands (`LoadEmojis`,
+`LoadStickers`, `LoadMembers`, `Roles(Load)`, `Invites(Load)`,
+`Integrations(Load)`, `AuditLog`). Added
+`server_settings_modal_mounts_pages` covering all 10 pages. No local Cargo
+was run; the conversion rides in patch `0005` and is verified by the next
+CI run.
+
 Next gate: push `KiKaraage/dune` (feature branch is fine for dispatch), run
 CI `git am` -> `cargo test --locked` in `tools/rune-shell` -> tarball x64 ->
 Flatpak x64. Shell compile compatibility against `fb2faa47` (especially
