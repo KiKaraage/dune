@@ -1,4 +1,4 @@
-From 73de6aefee99c406131fd7322183c8cea6070f11 Mon Sep 17 00:00:00 2001
+From 9c5d976a80afadfefbd663067e8307b047614dbd Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,16 +10,17 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 3679 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 3758 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
- tools/rune-shell/src/message_ui.rs      |  837 ++++++
- tools/rune-shell/src/onboarding.rs      |  676 +++++
+ tools/rune-shell/src/message_ui.rs      |  837 +++++
+ tools/rune-shell/src/onboarding.rs      |  676 ++++
  tools/rune-shell/src/outgoing.rs        | 1302 ++++++++
  tools/rune-shell/src/overlays.rs        |  935 ++++++
  tools/rune-shell/src/pages.rs           | 1766 +++++++++++
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 ++++++++
- 14 files changed, 13156 insertions(+)
+ tools/rune-shell/src/thread_create.rs   |  188 ++
+ 15 files changed, 13423 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -34,6 +35,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  create mode 100644 tools/rune-shell/src/pages.rs
  create mode 100644 tools/rune-shell/src/server_invite.rs
  create mode 100644 tools/rune-shell/src/server_settings.rs
+ create mode 100644 tools/rune-shell/src/thread_create.rs
 
 diff --git a/tools/rune-shell/Cargo.toml b/tools/rune-shell/Cargo.toml
 new file mode 100644
@@ -1086,10 +1088,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..3ec698d9
+index 00000000..6d5acd01
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,3679 @@
+@@ -0,0 +1,3758 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -1132,6 +1134,7 @@ index 00000000..3ec698d9
 +mod onboarding;
 +mod server_invite;
 +mod server_settings;
++mod thread_create;
 +mod message_ui;
 +
 +mod fonts {
@@ -1487,6 +1490,8 @@ index 00000000..3ec698d9
 +    /// Thread create draft.
 +    thread_name_edit: TextEdit,
 +    thread_for: Option<model::Id>,
++    /// Channel whose create-thread modal is open, if any.
++    thread_create_channel: Option<model::Id>,
 +    /// Profile edit drafts (global).
 +    profile_name_edit: TextEdit,
 +    profile_bio_edit: TextEdit,
@@ -1680,6 +1685,7 @@ index 00000000..3ec698d9
 +            forum_sort_activity: true,
 +            thread_name_edit: TextEdit::new(""),
 +            thread_for: None,
++            thread_create_channel: None,
 +            profile_name_edit: TextEdit::new(profile_name),
 +            profile_bio_edit: TextEdit::new(profile_bio),
 +            profile_pronouns_edit: TextEdit::new(profile_pronouns),
@@ -1874,6 +1880,51 @@ index 00000000..3ec698d9
 +        }
 +        self.drain(cmd);
 +        self.core.revision += 1;
++    }
++
++    fn open_thread_create(&mut self, channel: model::Id, message: Option<model::Id>) {
++        let suggested = message
++            .and_then(|id| self.core.timeline.get(id))
++            .map(|m| thread_create::suggested_name(&m.content))
++            .unwrap_or_default();
++        self.thread_create_channel = Some(channel);
++        self.thread_for = message;
++        self.thread_name_edit = TextEdit::new(suggested.chars().take(100).collect());
++        self.menu_for = None;
++        self.core.revision += 1;
++    }
++
++    fn close_thread_create(&mut self) {
++        self.thread_create_channel = None;
++        self.thread_for = None;
++        self.thread_name_edit = TextEdit::new("");
++        self.core.revision += 1;
++    }
++
++    fn submit_thread_create(&mut self) {
++        let Some(channel) = self.thread_create_channel else {
++            return;
++        };
++        let name = self.thread_name_edit.text.trim().to_owned();
++        if !client_core::channel_actions::valid_name(&name) {
++            self.notify("Enter a thread name.");
++            return;
++        }
++        let action = client_core::channel_actions::Action::CreateThread {
++            name,
++            message: self.thread_for,
++        };
++        let cmd = self.core.request_channel_action(channel, action);
++        let accepted = cmd.is_some();
++        if !accepted {
++            self.notify(self.core.status.to_owned());
++        }
++        self.drain(cmd);
++        if accepted {
++            self.close_thread_create();
++        } else {
++            self.core.revision += 1;
++        }
 +    }
 +
 +    fn open_server_invite(&mut self, guild: model::Id) {
@@ -2512,6 +2563,11 @@ index 00000000..3ec698d9
 +                    self.open_server_invite(guild);
 +                    self.server_invite_settings = true;
 +                }
++            }
++            "thread-create" => {
++                let channel = self.core.selected.unwrap_or_else(|| model::Id(20));
++                let message = self.core.timeline.iter().next_back().map(|m| m.id);
++                self.open_thread_create(channel, message);
 +            }
 +            "onboarding" => {
 +                onboarding::seed_demo(&mut self.core);
@@ -3281,7 +3337,13 @@ index 00000000..3ec698d9
 +                .child(body_text(name).truncate().color(col_strong()).key("header-name"))
 +                .child(el().key("header-separator").w(1.0).h(24.0).fill(col_border()))
 +                .child(muted_text(topic).truncate().grow(1.0).key("header-topic"))
-+                .child(chrome_icon(&pages::ICON_THREAD, 20.0).key("header-threads"))
++                .child(chrome_icon(&pages::ICON_THREAD, 20.0).key("header-threads").on_press(|a: &mut App| {
++                    if let Some(channel) = a.core.selected
++                        && a.core.can_create_thread(channel)
++                    {
++                        a.open_thread_create(channel, None);
++                    }
++                }))
 +                .child(chrome_icon(&pages::ICON_PIN, 20.0).key("header-pins").on_press(|a: &mut App| { a.pins_pane_open = !a.pins_pane_open; a.search_pane_open = false; if a.pins_pane_open { let c = a.core.request_pins(); a.drain(c); } a.core.revision += 1; }))
 +                .child(chrome_icon(&pages::ICON_PEOPLE, 20.0).key("header-member-list").on_press(|a: &mut App| { a.reading.show_members = !a.reading.show_members; a.core.revision += 1; }))
 +                .child(
@@ -3887,6 +3949,9 @@ index 00000000..3ec698d9
 +    if s.server_invite_for.is_some() {
 +        root = root.child(server_invite::dialog(s));
 +    }
++    if s.thread_create_channel.is_some() {
++        root = root.child(thread_create::dialog(s));
++    }
 +    if s.core.onboarding.flow.is_some() {
 +        root = root.child(onboarding::dialog(s));
 +    }
@@ -4057,6 +4122,7 @@ index 00000000..3ec698d9
 +            ("server-leave", |s| s.apply_scene("server-leave")),
 +            ("server-invite", |s| s.apply_scene("server-invite")),
 +            ("server-invite-settings", |s| s.apply_scene("server-invite-settings")),
++            ("thread-create", |s| s.apply_scene("thread-create")),
 +            ("onboarding", |s| s.apply_scene("onboarding")),
 +            ("menu", |s| s.apply_scene("menu")),
 +            ("spoiler", |s| s.apply_scene("spoiler")),
@@ -4104,6 +4170,7 @@ index 00000000..3ec698d9
 +                if a.server_privacy_for.is_some() { a.server_privacy_for = None; consumed = true; }
 +                if a.server_leave_for.is_some() { a.server_leave_for = None; consumed = true; }
 +                if a.server_invite_for.is_some() { a.server_invite_for = None; a.server_invite_settings = false; consumed = true; }
++                if a.thread_create_channel.is_some() { a.close_thread_create(); consumed = true; }
 +                if a.server_settings_page.is_some() { a.close_server_settings(); consumed = true; }
 +                if a.core.onboarding.flow.is_some() { onboarding::close(a); consumed = true; }
 +                if a.menu_for.is_some() { a.menu_for = None; consumed = true; }
@@ -4294,6 +4361,20 @@ index 00000000..3ec698d9
 +            assert!(has_key(&rt, &format!("settings-nav-{id}")), "nav entry {id}");
 +        }
 +        assert_eq!(pages::SETTINGS_PAGES.len(), 16, "egui Page::ALL parity count");
++    }
++
++    #[test]
++    fn thread_create_modal_prefills_and_mounts() {
++        let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
++        rt.frame(0.0);
++        rt.state.apply_scene("thread-create");
++        rt.invalidate();
++        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
++        assert!(has_key(&rt, "thread-create-dialog"), "thread create modal mounted");
++        assert!(has_key(&rt, "thread-create-name"), "name field mounted");
++        assert!(has_key(&rt, "thread-create-create"), "create action mounted");
++        assert!(!rt.state.thread_name_edit.text.is_empty(), "starter message prefilled a name");
 +    }
 +
 +    #[test]
@@ -11414,7 +11495,7 @@ index 00000000..2162b11f
 +}
 diff --git a/tools/rune-shell/src/server_invite.rs b/tools/rune-shell/src/server_invite.rs
 new file mode 100644
-index 00000000..24cc8dba
+index 00000000..9533f3e3
 --- /dev/null
 +++ b/tools/rune-shell/src/server_invite.rs
 @@ -0,0 +1,583 @@
@@ -11750,7 +11831,7 @@ index 00000000..24cc8dba
 +                        .color(if link.is_some() { col_strong() } else { col_muted() }),
 +                ),
 +        );
-+    if let Some(link) = link {
++    if let Some(link) = link.clone() {
 +        link_row = link_row.child(
 +            el()
 +                .key("server-invite-copy")
@@ -13274,4 +13355,198 @@ index 00000000..b04b6a60
 +        page = page.child(load_row("server-audit-load", guild, 9));
 +    }
 +    page
++}
+diff --git a/tools/rune-shell/src/thread_create.rs b/tools/rune-shell/src/thread_create.rs
+new file mode 100644
+index 00000000..87827a26
+--- /dev/null
++++ b/tools/rune-shell/src/thread_create.rs
+@@ -0,0 +1,188 @@
++//! Start-a-thread modal (egui `thread_create.rs` parity).
++//!
++//! Opens from a message's Create Thread action or the channel header, prefills
++//! a bounded name suggestion from the starter message, and submits through
++//! `client_core::State::request_channel_action` with `Action::CreateThread`.
++
++use rune::{El, TextStyle, col, el, row, text};
++use crate::{App, body_text, chrome_icon, col_faint, col_input, col_muted, col_sidebar, col_strong, muted_text};
++
++fn t(key: &str) -> String {
++    crate::i18n::translate(key)
++}
++
++/// First non-empty line, collapsed, cut at a word boundary near 60 chars.
++pub fn suggested_name(text: &str) -> String {
++    let line = text
++        .lines()
++        .map(str::trim)
++        .find(|line| !line.is_empty())
++        .unwrap_or_default();
++    let words: Vec<&str> = line.split_whitespace().collect();
++    let mut out = String::new();
++    for word in words {
++        let next = out.chars().count() + word.chars().count() + usize::from(!out.is_empty());
++        if next > 60 {
++            break;
++        }
++        if !out.is_empty() {
++            out.push(' ');
++        }
++        out.push_str(word);
++    }
++    if out.is_empty() {
++        line.chars().take(60).collect()
++    } else {
++        out
++    }
++}
++
++fn dialog_button(key: &str, label: String, enabled: bool, primary: bool, on_press: impl Fn(&mut App) + 'static) -> El {
++    let mut button = el()
++        .key(key.to_owned())
++        .radius(6.0)
++        .fill(if !enabled {
++            col_input()
++        } else if primary {
++            crate::azure()
++        } else {
++            col_input()
++        })
++        .px(14.0)
++        .py(8.0)
++        .center()
++        .child(body_text(label).color(if enabled { col_strong() } else { col_muted() }));
++    if enabled {
++        button = button.on_press(move |a: &mut App| {
++            on_press(a);
++            a.core.revision += 1;
++        });
++    }
++    button
++}
++
++pub fn dialog(s: &App) -> El {
++    let Some(channel) = s.thread_create_channel else {
++        return el().key("thread-create-missing").w(0.0).h(0.0);
++    };
++    let from_message = s.thread_for.is_some();
++    let pending = s.core.channel_action_pending();
++    let name = s.thread_name_edit.text.trim();
++    let valid = client_core::channel_actions::valid_name(name);
++    let can_submit = valid && !pending && (s.core.demo || s.core.gateway_connected);
++    let mut card = col()
++        .key("thread-create-dialog")
++        .w_full()
++        .gap(10.0)
++        .child(
++            row()
++                .w_full()
++                .center_y()
++                .gap(8.0)
++                .child(
++                    col()
++                        .grow(1.0)
++                        .child(
++                            text(t("thread-create-show-create-thread"))
++                                .font(TextStyle::new(18.0, 600.0))
++                                .color(col_strong())
++                                .key("thread-create-title"),
++                        )
++                        .child(
++                            muted_text(t(if from_message {
++                                "thread-create-show-the-selected-message-starts-the-thread-everyone-who-can-see"
++                            } else {
++                                "thread-create-show-everyone-who-can-see-this-channel-can-see-the-thread"
++                            }))
++                            .key("thread-create-subtitle"),
++                        ),
++                )
++                .child(
++                    el()
++                        .key("thread-create-close")
++                        .w(28.0)
++                        .h(28.0)
++                        .radius(14.0)
++                        .fill(col_input())
++                        .center()
++                        .on_press(|a: &mut App| a.close_thread_create())
++                        .child(chrome_icon(&rune_kit_core::glyphs::CLOSE, 15.0)),
++                ),
++        )
++        .child(
++            muted_text(t("thread-create-show-thread-name"))
++                .color(col_strong())
++                .key("thread-create-name-label"),
++        )
++        .child(
++            row()
++                .w_full()
++                .h(40.0)
++                .radius(6.0)
++                .fill(col_input())
++                .px(10.0)
++                .center_y()
++                .child(
++                    rune::text_input(&s.thread_name_edit, TextStyle::new(14.0, 400.0))
++                        .key("thread-create-name")
++                        .grow(1.0)
++                        .max_len(100)
++                        .placeholder(t("thread-create-show-thread-name"), col_faint())
++                        .on_edit(|a: &mut App| &mut a.thread_name_edit),
++                ),
++        );
++    if let Some(status) = s
++        .core
++        .channel_action_status(channel)
++        .filter(|_| !s.core.channel_action_succeeded(channel))
++    {
++        card = card.child(
++            muted_text(status.to_owned())
++                .color(rune::Color::srgb(0xef5561))
++                .key("thread-create-error"),
++        );
++    }
++    card = card.child(
++        row()
++            .w_full()
++            .justify_end()
++            .gap(8.0)
++            .child(dialog_button(
++                "thread-create-cancel",
++                t("thread-create-show-cancel"),
++                true,
++                false,
++                |a| a.close_thread_create(),
++            ))
++            .child(dialog_button(
++                "thread-create-create",
++                t("thread-create-show-create"),
++                can_submit,
++                true,
++                |a| a.submit_thread_create(),
++            )),
++    );
++    crate::overlays::modal_layer("thread-create-modal", 420.0, card)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn suggested_name_bounds_length_and_cuts_words() {
++        let text = "This is a very long first line of a message that will exceed sixty characters easily when words are counted";
++        let suggested = suggested_name(text);
++        assert!(suggested.len() <= 60);
++        assert_eq!(
++            suggested,
++            "This is a very long first line of a message that will exceed"
++        );
++    }
++
++    #[test]
++    fn suggested_name_handles_short_and_empty_text() {
++        assert_eq!(suggested_name("   Hello world!  \nSecond line"), "Hello world!");
++        assert_eq!(suggested_name(""), "");
++    }
 +}

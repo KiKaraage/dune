@@ -1153,3 +1153,14 @@ link copy/create over `created_invite`/`create_server_invite_with_options`,
 expiry/uses/temporary link settings, and offline/demo/error hints. Added
 `server-invite` and `server-invite-settings` scenes plus mount tests.
 Folded into patch `0005`; lockfile patch `0007` preserved verbatim.
+
+### J31 — 2026-12-18: create-thread modal conversion
+
+Added `tools/rune-shell/src/thread_create.rs`: bounded starter-name suggestion
+(first non-empty line, word-boundary 60-char cap), Create Thread modal opened
+from the message menu (prefilled from the message) or channel-header thread
+icon, name field validation, channel-action status error, Create/Cancel
+actions wired to `request_channel_action(Action::CreateThread { name, message })`,
+plus `thread-create` scene and mount/prefill tests. Folded into patch `0005`;
+lockfile patch `0007` preserved verbatim. Also fixed the server-invite link
+ownership compile error found by CI.
