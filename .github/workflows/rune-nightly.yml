@@ -12,6 +12,12 @@
 name: rune-nightly
 
 on:
+  # Temporary feature-branch trigger because GitHub requires a workflow file on
+  # the default branch before workflow_dispatch API calls work. Scoped to the
+  # setup branch only; remove when promoting to main at the Step 3 gate.
+  push:
+    branches:
+      - setup/rune-nightly
   schedule:
     - cron: '23 4 * * *'  # daily canary; adjust as needed
   workflow_dispatch:
