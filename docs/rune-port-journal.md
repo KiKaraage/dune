@@ -1164,3 +1164,8 @@ actions wired to `request_channel_action(Action::CreateThread { name, message })
 plus `thread-create` scene and mount/prefill tests. Folded into patch `0005`;
 lockfile patch `0007` preserved verbatim. Also fixed the server-invite link
 ownership compile error found by CI.
+
+**Final loop CI result.** Run `50291367418` is green on both pinned
+`fb2faa47` and latest-main lanes: shell tests (with server notifications,
+privacy, leave, invite, invite-settings, and thread-create modal coverage),
+x64 tarball, and pinned x64 Flatpak all passed.
