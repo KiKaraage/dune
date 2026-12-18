@@ -1,7 +1,7 @@
-From 9e5c65a4e692d949071db33db80b4ebefa14b717 Mon Sep 17 00:00:00 2001
+From 550cf97c40c2e7132373e3a50ce78ebf167c4865 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
-Subject: [PATCH 8/8] chore(rune-shell): pin standalone workspace lockfile
+Subject: [PATCH 7/7] chore(rune-shell): pin standalone workspace lockfile
 
 ---
  tools/rune-shell/Cargo.lock | 2911 +++++++++++++++++++++++++++++++++++
@@ -2925,6 +2925,3 @@ index 00000000..fcd19f2a
 + "cc",
 + "pkg-config",
 +]
--- 
-2.43.0
-

@@ -27,7 +27,7 @@ on:
         required: false
         default: ''
       regenerate_lockfile:
-        description: 'Run the CI-only Cargo lockfile regeneration job and upload the 0008 patch artifact'
+        description: 'Run the CI-only Cargo lockfile regeneration job and upload the 0007 patch artifact'
         type: boolean
         default: false
 
@@ -118,6 +118,18 @@ jobs:
       - name: Apply Rune patch series
         run: bash patch-home/tools/apply-rune-patches.sh serein patch-home/patches/rune
 
+      - name: Overlay static font assets
+        working-directory: serein
+        run: |
+          set -eu
+          mkdir -p assets/fonts
+          cp -a "$GITHUB_WORKSPACE/patch-home/assets/fonts/." assets/fonts/
+          git add assets/fonts
+          git diff --cached --quiet || git \
+            -c user.name="rune-nightly[bot]" \
+            -c user.email="rune-nightly@localhost" \
+            commit -m "chore(rune): add static font assets"
+
       - name: Rune shell tests
         working-directory: serein/tools/rune-shell
         run: cargo test --locked
@@ -196,6 +208,6 @@ jobs:
         uses: actions/upload-artifact@v7.0.1
         with:
           name: rune-lockfile-patch
-          path: ci-artifacts/0008-*.patch
+          path: ci-artifacts/0007-*.patch
           if-no-files-found: error
           retention-days: 14

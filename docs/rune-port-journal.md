@@ -1049,22 +1049,30 @@ carrying a patch series on top of upstream Serein to explore switching the
 UI base from egui to Rune. Output scope is x64 Linux tarball + Flatpak only;
 no macOS/Windows/ARM and no signing. Pinned BASE is latest known upstream
 main `fb2faa47dda757081eb0eef2c2d2f8b6c2183ca0`; the canary lane keeps
-tracking latest `main` to surface drift. Fonts stay inside binary patch
-`0003` (owner decision).
+tracking latest `main` to surface drift. Owner revised the font decision
+after initial setup: fonts are static assets under `assets/fonts/` in the
+patch home, not a binary patch; the series is text-only 7 patches and CI
+overlays/commits the fonts after `git am`.
 
 Hard constraint for this setup: **CI-only Cargo**. No local cargo build,
 test, check, clippy, update, vendor, metadata, lockfile regeneration,
 tarball, or Flatpak work. Local work is git/text/YAML only. Tracks A–D were
-prepared before any Cargo CI job: (A) patch series `0001`–`0008` with
-`BASE=fb2faa47` and refreshed patch README (`0008` left as-is);
-(B) `tools/apply-rune-patches.sh` (git am only, fails closed) and
+prepared before any Cargo CI job: (A) text-only patch series `0001`–`0007`
+with `BASE=fb2faa47` and refreshed patch README (`0007` lockfile left
+as-is), plus static font assets under `assets/fonts/`; (B)
+`tools/apply-rune-patches.sh` (git am only, fails closed) and
 `tools/refresh-rune-patches.sh` (clone upstream -> git am ->
 `format-patch --binary`, fail closed; lockfile regeneration refused outside
 GitHub Actions and emitted as an artifact in CI); (C) `.github/workflows/rune-nightly.yml`
-with pinned+canary lanes, separate rust-cache workspaces for `serein` and
-`serein/tools/rune-shell`, distinct per-lane keys, default-branch-only
-`save-if`, tarball x64, pinned Flatpak x64, and manual `regenerate_lockfile`
-job uploading `rune-lockfile-patch`; (D) manifest update and this J27 draft.
+with pinned+canary lanes, static font overlay, separate rust-cache
+workspaces for `serein` and `serein/tools/rune-shell`, distinct per-lane
+keys, default-branch-only `save-if`, tarball x64, pinned Flatpak x64, and
+manual `regenerate_lockfile` job uploading `rune-lockfile-patch`; (D)
+manifest update and this J27 draft. The repo was made public to stay on
+GitHub's free tier. First dispatch was feature-branch push-triggered because
+GitHub requires the workflow file on the default branch for API dispatch;
+the canary latest lane passed shell tests and tarball, pinned was cancelled
+mid-run to revise the font decision before re-running.
 
 Next gate: push `KiKaraage/dune` (feature branch is fine for dispatch), run
 CI `git am` -> `cargo test --locked` in `tools/rune-shell` -> tarball x64 ->

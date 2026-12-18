@@ -1,7 +1,7 @@
-From 8d6789b66305a2e286d17442e3c6d39006e7a7a4 Mon Sep 17 00:00:00 2001
+From c8b0b5f54211000ad288db6e80b751d512f1fd56 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
-Subject: [PATCH 6/8] feat(rune-shell): Rune shell against shipped client-core
+Subject: [PATCH 5/7] feat(rune-shell): Rune shell against shipped client-core
  seam
 
 ---
@@ -10299,6 +10299,3 @@ index 00000000..2162b11f
 +    }
 +    col_el
 +}
--- 
-2.43.0
-

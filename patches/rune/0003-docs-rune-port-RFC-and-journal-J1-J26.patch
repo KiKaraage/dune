@@ -1,7 +1,7 @@
-From 501c48d123ae7f504bda4743eff122d1b7e16525 Mon Sep 17 00:00:00 2001
+From 5de478e8cfdb3ad39b7cbe0267eda7a525688131 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
-Subject: [PATCH 4/8] docs(rune): port RFC and journal (J1-J26)
+Subject: [PATCH 3/7] docs(rune): port RFC and journal (J1-J26)
 
 ---
  docs/rune-ui-rfc.md | 1674 +++++++++++++++++++++++++++++++++++++++++++
@@ -1688,6 +1688,3 @@ index 00000000..bfe78faf
 +`tools/rune-shell` (7 pre-existing lint warnings, no errors). Not re-run:
 +the 32 shell tests, seven spikes, headless snaps, and Flatpak build; those
 +are the next milestone's validation, not blockers for the source switch.
--- 
-2.43.0
-

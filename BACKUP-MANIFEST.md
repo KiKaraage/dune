@@ -14,9 +14,9 @@ Split (dune-only, 2026-12-18): docs/rune-ui-rfc.md remains verbatim above; deriv
 - docs/rune-ui-rfc-body.md (lines 1-633: §§1-14)
 - docs/rune-port-journal.md (lines 639-1674: J1-J26, with title/provenance header)
 
-Patch series (dune-only, 2026-12-18): patches/rune/0001-0008 + BASE (fb2faa47) + README.
-Squash of rune-branch diff split into 8 logical patches; verified git am clean onto upstream/main fb2faa47. Fonts stay in binary patch 0003 (owner decision).
+Patch series (dune-only, 2026-12-18): patches/rune/0001-0007 + BASE (fb2faa47) + README.
+Text-only 7-patch series (build, locales, docs, spikes, rune-shell, flatpak, lockfile); verified git am clean onto upstream/main fb2faa47. Owner revised the font decision: fonts moved out of the patch series to static assets under assets/fonts/ (InterVariable + Hanken Grotesk TTFs and OFL texts); CI overlays and commits them after git am so Flatpak git ls-files includes them.
 Refresh/apply helpers: tools/refresh-rune-patches.sh (clone upstream -> git am -> format-patch --binary; fails closed on rejects; CI-only lockfile mode) and tools/apply-rune-patches.sh (git am only, fail closed).
-Nightly workflow: .github/workflows/rune-nightly.yml (tarball + Flatpak x64, pinned lane at BASE + canary lane at latest main; separate rust-cache workspaces for serein and serein/tools/rune-shell; default-branch cache save-if; manual CI-only lockfile artifact job).
-Step 0 decisions (2026-12-18): patch home KiKaraage/dune (private initially, description "a what-if repo", default branch main); pinned BASE fb2faa47 with canary tracking latest main; fonts stay in patch 0003.
+Nightly workflow: .github/workflows/rune-nightly.yml (tarball + Flatpak x64, pinned lane at BASE + canary lane at latest main; separate rust-cache workspaces for serein and serein/tools/rune-shell; default-branch cache save-if; static font overlay; manual CI-only lockfile artifact job).
+Step 0 decisions (2026-12-18): patch home KiKaraage/dune (public for free-tier Actions, description "a what-if repo", default branch main); pinned BASE fb2faa47 with canary tracking latest main; fonts static assets (revised from binary patch 0003).
 Target cleanup 2026-12-18: removed serein-wt-header-search/target (7.4G); kept t3-b1778fe6 target (36G, latest). Main rune checkout has no target/. No local Cargo commands run for this setup.

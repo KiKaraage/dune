@@ -1,7 +1,7 @@
-From 27da4170884b71e7c572379b83a3d436f28573c5 Mon Sep 17 00:00:00 2001
+From 48b023c5cd39e27db19f7bc067b51fee93954e9d Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
-Subject: [PATCH 1/8] build(rune): exclude standalone Rune workspaces from
+Subject: [PATCH 1/7] build(rune): exclude standalone Rune workspaces from
  shipped workspace
 
 ---
@@ -38,6 +38,3 @@ index 833cb8c7..35316588 100644
  resolver = "3"
  
  [workspace.package]
--- 
-2.43.0
-

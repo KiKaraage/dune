@@ -7,13 +7,13 @@
 #       <base-ref> [--out DIR]
 #
 # Default mode is text/git only: clone upstream, git am --3way the current
-# series, and regenerate patches 0001..0007 with git format-patch --binary.
-# Patch 0008 (the shell lockfile) is preserved verbatim until CI regenerates
+# series, and regenerate patches 0001..0006 with git format-patch --binary.
+# Patch 0007 (the shell lockfile) is preserved verbatim until CI regenerates
 # it. The script fails closed on rejects and does not modify patches/rune.
 #
 # --ci-regenerate-lockfile runs Cargo and is therefore refused outside GitHub
-# Actions. That mode applies patches 0001..0007, regenerates the standalone
-# workspace lockfile, commits it as patch 0008, and writes the patch to --out
+# Actions. That mode applies patches 0001..0006, regenerates the standalone
+# workspace lockfile, commits it as patch 0007, and writes the patch to --out
 # for actions/upload-artifact. Never run that mode locally.
 set -eu
 
@@ -129,9 +129,9 @@ fi
 base=$(git -C "$repo" rev-parse HEAD)
 
 if [ "$mode" = "lockfile" ]; then
-	# Patches 0001..0007 create the shell workspace and packaging; patch 0008
+	# Patches 0001..0006 create the shell workspace and packaging; patch 0007
 	# is the lockfile we are about to regenerate.
-	if ! bash "$root/tools/apply-rune-patches.sh" --through 7 "$repo" "$patch_dir"; then
+	if ! bash "$root/tools/apply-rune-patches.sh" --through 6 "$repo" "$patch_dir"; then
 		echo "refresh-rune-patches: series did not apply onto $base; failing closed" >&2
 		exit 1
 	fi
@@ -156,19 +156,19 @@ if [ "$mode" = "lockfile" ]; then
 		commit --quiet -m "chore(rune-shell): pin standalone workspace lockfile"
 
 	mkdir -p "$out_dir"
-	rm -f "$out_dir"/0008-*.patch
-	git -C "$repo" format-patch --binary --no-signature --start-number 8 -1 HEAD -o "$out_dir"
-	set -- "$out_dir"/0008-*.patch
+	rm -f "$out_dir"/0007-*.patch
+	git -C "$repo" format-patch --binary --no-signature --start-number 7 -1 HEAD -o "$out_dir"
+	set -- "$out_dir"/0007-*.patch
 	if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-		echo "refresh-rune-patches: failed to produce the regenerated 0008 patch" >&2
+		echo "refresh-rune-patches: failed to produce the regenerated 0007 patch" >&2
 		exit 1
 	fi
 	printf 'regenerated lockfile patch for %s: %s\n' "$base" "$1"
 	exit 0
 fi
 
-# Local refresh: verify the full current series applies, regenerate 0001..0007,
-# and preserve 0008 verbatim. No Cargo is invoked in this mode.
+# Local refresh: verify the full current series applies, regenerate 0001..0006,
+# and preserve 0007 verbatim. No Cargo is invoked in this mode.
 if ! RUNE_KEEP_AM=1 bash "$root/tools/apply-rune-patches.sh" "$repo" "$patch_dir"; then
 	keep_tmp=1
 	echo "refresh-rune-patches: series did not apply cleanly onto $base; patches/rune untouched" >&2
@@ -178,8 +178,8 @@ if ! RUNE_KEEP_AM=1 bash "$root/tools/apply-rune-patches.sh" "$repo" "$patch_dir
 fi
 
 commit_count=$(git -C "$repo" rev-list --count "$base..HEAD")
-if [ "$commit_count" -ne 8 ]; then
-	echo "refresh-rune-patches: expected 8 commits in the series, found $commit_count" >&2
+if [ "$commit_count" -ne 7 ]; then
+	echo "refresh-rune-patches: expected 7 commits in the series, found $commit_count" >&2
 	exit 1
 fi
 
@@ -187,17 +187,17 @@ out="$tmp/out"
 mkdir -p "$out"
 git -C "$repo" format-patch --binary --no-signature --start-number 1 -o "$out" "$base..HEAD~1"
 
-set -- "$patch_dir"/0008-*.patch
+set -- "$patch_dir"/0007-*.patch
 if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
-	echo "refresh-rune-patches: expected exactly one existing 0008 patch in $patch_dir" >&2
+	echo "refresh-rune-patches: expected exactly one existing 0007 patch in $patch_dir" >&2
 	exit 1
 fi
 lock_patch=$1
 cp "$lock_patch" "$out/$(basename "$lock_patch")"
 
 set -- "$out"/[0-9][0-9][0-9][0-9]-*.patch
-if [ "$#" -ne 8 ]; then
-	echo "refresh-rune-patches: expected 8 refreshed patches, found $#" >&2
+if [ "$#" -ne 7 ]; then
+	echo "refresh-rune-patches: expected 7 refreshed patches, found $#" >&2
 	exit 1
 fi
 
@@ -212,5 +212,5 @@ printf '%s\n' "$base" > "$stage/BASE"
 mv "$patch_dir" "$old"
 mv "$stage" "$patch_dir"
 rm -rf "$old"
-printf 'refreshed patches/rune against %s; 0008 preserved verbatim\n' "$base"
+printf 'refreshed patches/rune against %s; 0007 preserved verbatim\n' "$base"
 printf 'next: regenerate the lockfile patch in CI (workflow_dispatch input regenerate_lockfile=true)\n'
