@@ -1119,6 +1119,14 @@ when the generation changes. Added `onboarding_ui` scene plus
 `onboarding_modal_mounts_prompt_and_fields` and a completion unit test.
 Folded into patch `0005`; lockfile patch `0007` preserved verbatim.
 
+**Final CI result for this loop.** Run `50267590674` is green on both
+pinned `fb2faa47` and latest-main lanes: patch apply, static font overlay,
+shell tests (48 tests), x64 tarball, and pinned x64 Flatpak all passed.
+Artifacts produced: `serein-rune-pinned-tarball`,
+`serein-rune-pinned-flatpak`, and `serein-rune-latest-tarball`. Cache
+`save-if` remains default-branch-only, so feature-branch runs do not save
+cache yet; Step 3 promotion to `main` is still pending owner confirmation.
+
 Next gate: push `KiKaraage/dune` (feature branch is fine for dispatch), run
 CI `git am` -> `cargo test --locked` in `tools/rune-shell` -> tarball x64 ->
 Flatpak x64. Shell compile compatibility against `fb2faa47` (especially
