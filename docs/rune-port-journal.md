@@ -1099,6 +1099,26 @@ draft and drain `State::save_server_settings`; admin pages read the scoped
 was run; the conversion rides in patch `0005` and is verified by the next
 CI run.
 
+### J29 — 2026-12-18: onboarding modal conversion + green two-lane CI
+
+**CI baseline.** Run `50261777213` went green on both lanes after folding
+server settings into patch `0005`: pinned `fb2faa47` and latest `main` both
+passed shell tests, x64 tarball, and pinned x64 Flatpak. The only shell
+fix needed from the first server-settings attempt was removing ambiguous
+`.into()` calls on `notify(impl Into<String>)` string literals.
+
+**New conversion increment (egui -> Rune).** Added
+`tools/rune-shell/src/onboarding.rs`, mirroring `crates/ui/src/onboarding.rs`:
+an onboarding/rules-screening modal over `client_core::onboarding::Flow`
+(load via `State::load_onboarding`, prompts with single/multi-select cards,
+rules Terms acknowledgement, multiple-choice and text fields, retry/submit/
+close footer, and outcome/error/loading states). Draft answers live in
+session state (`onboarding_ui`) and submit through
+`State::submit_onboarding`; `onboarding::sync` seeds from the shipped form
+when the generation changes. Added `onboarding_ui` scene plus
+`onboarding_modal_mounts_prompt_and_fields` and a completion unit test.
+Folded into patch `0005`; lockfile patch `0007` preserved verbatim.
+
 Next gate: push `KiKaraage/dune` (feature branch is fine for dispatch), run
 CI `git am` -> `cargo test --locked` in `tools/rune-shell` -> tarball x64 ->
 Flatpak x64. Shell compile compatibility against `fb2faa47` (especially
