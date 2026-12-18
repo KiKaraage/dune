@@ -1,0 +1,66 @@
+# Serein Rune shell walkthrough
+
+This page is the curated index for the headless visual captures of the Rune shell. The captures are produced by `tools/capture-walkthrough.sh` from the x64 tarball using Rune's own offscreen capture engine (`--scene`, `--snap`, and `--video`), so they do not depend on Xvfb, xdotool, or a window manager.
+
+The nightly workflow runs a `walkthrough` job after the pinned build. It downloads `serein-rune-pinned-tarball`, extracts the `serein` binary, captures every scene in `tools/walkthrough-scenes.txt`, validates the bundle, and uploads the `rune-walkthrough` artifact. That artifact contains:
+
+- `walkthrough.md` — the generated per-scene index with still and clip links.
+- `walkthrough.html` — a playable gallery with video elements.
+- `channels.png` / `channels.mp4` and one pair per scene.
+- `manifest.json` — scene order, capture flags, source commit, run ID, binary hash, and per-file SHA-256/size.
+- `*.log` — capture output for debugging a failed scene.
+
+Download the artifact from the latest successful `rune-nightly` run and open `walkthrough.html` (or `walkthrough.md`) locally. The artifact is the source of truth for a run; the checked-in page is the durable index and reproduction guide.
+
+## Scene list
+
+The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, and inline edit.
+
+| Scene | What to look for |
+| --- | --- |
+| `channels` | Demo guild, channel rail, grouped timeline, composer, and member pane at the default width. |
+| `settings` | 16-page user settings shell, two-pane modal, nav, and representative controls. |
+| `server-menu` | Server context menu with notification/privacy/leave/invite entries. |
+| `server-settings` | Ten-page server settings shell and navigation. |
+| `server-notifications` | Notification level and mute/suppress controls. |
+| `server-privacy` | Per-server DM/request/activity/joining switches. |
+| `server-leave` | Leave-server confirmation and pending/close behavior. |
+| `server-invite` | Create-invite picker, eligible channel, friend statuses, and link actions. |
+| `server-invite-settings` | Invite expiry/uses/temporary settings. |
+| `thread-create` | Create-thread modal with starter-name prefill and create/cancel actions. |
+| `onboarding` | Rules-screening/onboarding modal over the client-core flow. |
+| `menu` | Message context menu. |
+| `spoiler` | Spoiler message state. |
+| `voice` | Voice detail/participant surface. |
+| `call` | Call demo state. |
+| `forum` | Forum overview. |
+| `search` | Search pane. |
+| `friends` | Friends home and tabs. |
+| `thread` | Thread view. |
+| `home` | Home/DM navigation. |
+| `polls` | Poll message. |
+| `components` | Interactive component message. |
+| `sticker` | Sticker message. |
+| `forward` | Forward-message picker. |
+| `profile` | Profile pane. |
+| `join` | Join-server flow. |
+| `picker` | Emoji/picker surface. |
+| `edit` | Inline message edit. |
+
+## Reproducing locally
+
+Use the x64 tarball from a successful run (or build it with the nightly workflow), then:
+
+```sh
+tar -xzf serein-rune-pinned-tarball -C /tmp/dune-walkthrough-bin
+bash tools/capture-walkthrough.sh /tmp/dune-walkthrough-out /tmp/dune-walkthrough-bin/serein
+python3 tools/check-walkthrough.py /tmp/dune-walkthrough-out
+```
+
+The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--list-scenes`, captures a still and a 60-frame clip per scene, and writes `manifest.json`, `walkthrough.md`, and `walkthrough.html`. Set `WALKTHROUGH_SIZE`, `WALKTHROUGH_SCALE`, `WALKTHROUGH_THEME`, `WALKTHROUGH_FPS`, or `WALKTHROUGH_FRAMES` to change the capture contract.
+
+## Next additions
+
+When the channel settings / Edit Channel modal lands, add its scene(s) to `tools/walkthrough-scenes.txt` and the table above; the check script will fail if the manifest order drifts. The same pattern applies to the profile edit, search filters, verification, New Message/group picker, media viewer, and moderation/contact slices.
+
+The `walkthrough` job is intentionally non-gating for product behavior: it fails if capture or bundle validation breaks, so a missing scene or a zero-byte media file is visible, but it does not assert visual pixels.

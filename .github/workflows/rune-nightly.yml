@@ -183,6 +183,52 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  walkthrough:
+    needs: canary
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download pinned tarball
+        uses: actions/download-artifact@v7.0.1
+        with:
+          name: serein-rune-pinned-tarball
+          path: artifacts
+
+      - name: Extract tarball
+        run: |
+          set -eu
+          mkdir -p bin
+          tar -xzf artifacts/serein-rune-pinned-tarball -C bin
+          test -x bin/serein
+
+      - name: Install capture tools
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libgl1-mesa-dri libegl1
+
+      - name: Capture walkthrough with Rune headless
+        run: |
+          set -eu
+          bash tools/capture-walkthrough.sh walkout ./bin/serein
+
+      - name: Check walkthrough bundle
+        run: python3 tools/check-walkthrough.py walkout
+
+      - name: Upload walkthrough artifact
+        if: always()
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: rune-walkthrough
+          path: walkout
+          if-no-files-found: warn
+          retention-days: 90
+
   lockfile-patch:
     if: github.event_name == 'workflow_dispatch' && inputs.regenerate_lockfile
     runs-on: ubuntu-latest
