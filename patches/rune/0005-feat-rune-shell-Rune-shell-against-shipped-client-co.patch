@@ -1,4 +1,4 @@
-From 136b06dc3f5d0a68153b9631b1b137c07f950219 Mon Sep 17 00:00:00 2001
+From af70215a7f11dbc41e3b714897b5c82b8339e909 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -6497,7 +6497,7 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/onboarding.rs b/tools/rune-shell/src/onboarding.rs
 new file mode 100644
-index 00000000..aabd87d8
+index 00000000..76b4e816
 --- /dev/null
 +++ b/tools/rune-shell/src/onboarding.rs
 @@ -0,0 +1,675 @@
@@ -6519,7 +6519,7 @@ index 00000000..aabd87d8
 +pub struct State {
 +    pub key: Option<(model::Id, u64)>,
 +    seeded: bool,
-+    chosen: Vec<model::Id>,
++    pub(crate) chosen: Vec<model::Id>,
 +    answers: Vec<model::onboarding::Answer>,
 +    texts: Vec<TextEdit>,
 +}
@@ -6616,7 +6616,7 @@ index 00000000..aabd87d8
 +        })
 +}
 +
-+fn seed_demo(core: &mut client_core::State) {
++pub fn seed_demo(core: &mut client_core::State) {
 +    let guild = core.guilds.first().map(|g| g.id).unwrap_or(model::Id(10));
 +    core.open_onboarding(guild);
 +    let Some(client_core::Command::Onboarding {
@@ -7139,7 +7139,7 @@ index 00000000..aabd87d8
 +                    verification: verification_answers(&a.onboarding_ui, &form),
 +                };
 +                if let Some(cmd) = a.core.submit_onboarding(submission) {
-+                    a.drain(cmd);
++                    a.drain(Some(cmd));
 +                } else {
 +                    a.notify(a.core.status.to_owned());
 +                }
