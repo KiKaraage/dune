@@ -179,6 +179,7 @@ jobs:
         with:
           name: serein-rune-pinned-flatpak
           path: serein/target/flatpak-build/Serein-linux.flatpak
+          archive: false
           if-no-files-found: error
           retention-days: 14
 
