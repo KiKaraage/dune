@@ -1,4 +1,4 @@
-From 1712b0e604c30e00ab39fe301df55cc4fed9ea41 Mon Sep 17 00:00:00 2001
+From a1cb830424be132f121f44feb2cc79760c88436f Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -39,7 +39,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
 
 diff --git a/tools/rune-shell/Cargo.toml b/tools/rune-shell/Cargo.toml
 new file mode 100644
-index 00000000..5b46c39c
+index 00000000..9d305499
 --- /dev/null
 +++ b/tools/rune-shell/Cargo.toml
 @@ -0,0 +1,85 @@
@@ -60,7 +60,7 @@ index 00000000..5b46c39c
 +# (not a vendored source tree). Bump only when a milestone/big feature lands,
 +# i.e. roughly every day or two, and keep every Rune line on the same rev.
 +[dependencies]
-+rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11"] }
++rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling"] }
 +# Vector glyph catalog for shell chrome icons (mic/search/plus/etc.);
 +# Hanken Grotesk has no emoji coverage, so emoji text placeholders tofu.
 +rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false }
