@@ -1,4 +1,4 @@
-From af70215a7f11dbc41e3b714897b5c82b8339e909 Mon Sep 17 00:00:00 2001
+From 967e7d11ffc1dfc2faa324dc3ac0464a8bdf9d58 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -13,12 +13,12 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/main.rs            | 3467 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
  tools/rune-shell/src/message_ui.rs      |  837 ++++++
- tools/rune-shell/src/onboarding.rs      |  675 +++++
+ tools/rune-shell/src/onboarding.rs      |  676 +++++
  tools/rune-shell/src/outgoing.rs        | 1302 +++++++++
  tools/rune-shell/src/overlays.rs        |  935 ++++++
  tools/rune-shell/src/pages.rs           | 1766 ++++++++++++
  tools/rune-shell/src/server_settings.rs |  819 ++++++
- 13 files changed, 11911 insertions(+)
+ 13 files changed, 11912 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -6497,10 +6497,10 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/onboarding.rs b/tools/rune-shell/src/onboarding.rs
 new file mode 100644
-index 00000000..76b4e816
+index 00000000..ee5cb5a3
 --- /dev/null
 +++ b/tools/rune-shell/src/onboarding.rs
-@@ -0,0 +1,675 @@
+@@ -0,0 +1,676 @@
 +//! Rules screening and onboarding questions as a Rune modal (egui parity).
 +//!
 +//! Mirrors `crates/ui/src/onboarding.rs` against the shipped
@@ -6948,6 +6948,10 @@ index 00000000..76b4e816
 +        }
 +        model::onboarding::FieldKind::TextInput | model::onboarding::FieldKind::Paragraph => {
 +            let placeholder = field.placeholder.clone().unwrap_or_default();
++            // A view can run before the poll hook seeds the draft on a newly
++            // loaded form; render an empty editor for that one frame.
++            let empty = TextEdit::new("");
++            let edit = s.onboarding_ui.texts.get(index).unwrap_or(&empty);
 +            body = body.child(
 +                row()
 +                    .w_full()
@@ -6957,10 +6961,7 @@ index 00000000..76b4e816
 +                    .px(10.0)
 +                    .center_y()
 +                    .child(
-+                        rune::text_input(
-+                            &s.onboarding_ui.texts[index],
-+                            TextStyle::new(14.0, 400.0),
-+                        )
++                        rune::text_input(edit, TextStyle::new(14.0, 400.0))
 +                        .key(format!("onboarding-field-{index}-input"))
 +                        .grow(1.0)
 +                        .max_len(field.max_chars())
