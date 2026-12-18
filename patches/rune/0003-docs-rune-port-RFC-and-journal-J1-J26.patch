@@ -1,19 +1,19 @@
-From e5b057d00f2e3d1e42a10f8fec13197f201dd235 Mon Sep 17 00:00:00 2001
+From cfeea74026e407aaa1dab0e3a69032d470c3b24b Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 3/6] docs(rune): port RFC and journal (J1-J26)
 
 ---
- docs/rune-ui-rfc.md | 1674 +++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 1674 insertions(+)
+ docs/rune-ui-rfc.md | 1675 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 1675 insertions(+)
  create mode 100644 docs/rune-ui-rfc.md
 
 diff --git a/docs/rune-ui-rfc.md b/docs/rune-ui-rfc.md
 new file mode 100644
-index 00000000..bfe78faf
+index 00000000..8dedeaa7
 --- /dev/null
 +++ b/docs/rune-ui-rfc.md
-@@ -0,0 +1,1674 @@
+@@ -0,0 +1,1675 @@
 +# RFC: porting Serein from egui to Rune (parallel UI, feature-frozen)
 +
 +Status: **draft; all big spikes explored, implementation not yet planned**.
@@ -581,11 +581,12 @@ index 00000000..bfe78faf
 +
 +## 12. Package/build consequences (x64 Flatpak first)
 +
-+- Consume Rune as a git dependency pinned to `8da48832ac1b05584ce58d46d963120a4530b344`
-+  (J26), not a tracked source subtree: `cargo vendor --locked` in Flatpak prep
-+  vendors git sources too, and `build.py`'s `git ls-files` copy no longer needs
-+  a Rune tree. Keep Serein's 1.100.1 toolchain pin (upstream's 1.99.1 code was
-+  verified compatible at J4).
++- Consume Rune as a git dependency pinned to `974a6c17c2a99c0d04e817ebe3fb7d29394bd37b`
++  (2026-12-18 opencode dev lock; J26 established the pattern), not a tracked
++  source subtree: `cargo vendor --locked` in Flatpak prep vendors git sources
++  too, and `build.py`'s `git ls-files` copy no longer needs a Rune tree. Keep
++  Serein's 1.100.1 toolchain pin (upstream's 1.99.1 code was verified
++  compatible at J4).
 +- Trim Rune features for Flatpak (opencode-rune's
 +  `default-features=false, features=["hunspell","media"]` is the template);
 +  keep WebKitGTK 6.0 + GStreamer modules from the GNOME runtime/SDK as today.

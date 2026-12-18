@@ -565,8 +565,8 @@ window, GPU surface, or live IME — per-OS live verification remains open
 
 ## 12. Package/build consequences (x64 Flatpak first)
 
-- Consume Rune as a git dependency pinned to `8da48832ac1b05584ce58d46d963120a4530b344`
-  (J26), not a tracked source subtree: `cargo vendor --locked` in Flatpak prep
+- Consume Rune as a git dependency pinned to `974a6c17c2a99c0d04e817ebe3fb7d29394bd37b`
+  (2026-12-18 opencode dev lock; J26 established the pattern), not a tracked source subtree: `cargo vendor --locked` in Flatpak prep
   vendors git sources too, and `build.py`'s `git ls-files` copy no longer needs
   a Rune tree. Keep Serein's 1.100.1 toolchain pin (upstream's 1.99.1 code was
   verified compatible at J4).

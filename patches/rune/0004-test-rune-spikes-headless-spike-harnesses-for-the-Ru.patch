@@ -1,4 +1,4 @@
-From 4c4a2ebe0a9b1f300e008303c14bb9393e8ae812 Mon Sep 17 00:00:00 2001
+From d64cb742d2fe9970616f54b6d57f6df2fcb72223 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 4/6] test(rune-spikes): headless spike harnesses for the Rune
@@ -27,7 +27,7 @@ Subject: [PATCH 4/6] test(rune-spikes): headless spike harnesses for the Rune
 
 diff --git a/tools/rune-spikes/Cargo.toml b/tools/rune-spikes/Cargo.toml
 new file mode 100644
-index 00000000..471022c6
+index 00000000..178721e4
 --- /dev/null
 +++ b/tools/rune-spikes/Cargo.toml
 @@ -0,0 +1,45 @@
@@ -67,18 +67,18 @@ index 00000000..471022c6
 +path = "src/bin/login_coexistence.rs"
 +
 +# Spikes run against anomalyco/opencode's exact Rune pin (journal J26:
-+# 8da48832ac1b05584ce58d46d963120a4530b344 on dev; docs/rune-ui-rfc.md §3,
++# 974a6c17c2a99c0d04e817ebe3fb7d29394bd37b on dev; docs/rune-ui-rfc.md §3,
 +# §11). Bump with the shell in the same commit, at milestone boundaries.
 +[dependencies]
-+rune = { git = "https://github.com/anomalyco/rune", rev = "8da48832ac1b05584ce58d46d963120a4530b344" }
-+rune-edit = { git = "https://github.com/anomalyco/rune", rev = "8da48832ac1b05584ce58d46d963120a4530b344" }
-+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "8da48832ac1b05584ce58d46d963120a4530b344", features = ["markdown"] }
++rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
++rune-edit = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
++rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", features = ["markdown"] }
 +
 +[workspace]
 +
 diff --git a/tools/rune-spikes/README.md b/tools/rune-spikes/README.md
 new file mode 100644
-index 00000000..baedd3e8
+index 00000000..e6ae54ff
 --- /dev/null
 +++ b/tools/rune-spikes/README.md
 @@ -0,0 +1,15 @@
@@ -94,7 +94,7 @@ index 00000000..baedd3e8
 +cargo run --manifest-path tools/rune-spikes/Cargo.toml --bin narrow_mode
 +```
 +
-+The Rune crates are git dependencies pinned to `8da48832ac1b05584ce58d46d963120a4530b344` (anomalyco/opencode's exact dev pin; `docs/rune-ui-rfc.md` §3, §12 and journal J26). Bump all three Rune lines together with `tools/rune-shell` at milestone boundaries, roughly every day or two. Upstream retired its patched fork crates at this rev, so no `[patch.crates-io]` entries are needed. Each binary prints `PASS`/`FAIL` per case and exits non-zero on the first failure; its header states the kill criterion it tests.
++The Rune crates are git dependencies pinned to `974a6c17c2a99c0d04e817ebe3fb7d29394bd37b` (anomalyco/opencode's exact dev pin; `docs/rune-ui-rfc.md` §3, §12 and journal J26). Bump all three Rune lines together with `tools/rune-shell` at milestone boundaries, roughly every day or two. Upstream retired its patched fork crates at this rev, so no `[patch.crates-io]` entries are needed. Each binary prints `PASS`/`FAIL` per case and exits non-zero on the first failure; its header states the kill criterion it tests.
 +
 +Spikes 4–6 (`inline_images`, `discord_markdown`, `hover_toolbar`) need `rune-kit-core` with the `markdown` feature; expect a longer first build (kit-core is the largest Rune crate). All six binaries are headless; the `hover_toolbar` harness honours the runtime's exit-transition semantics (a removed toolbar stays mounted as `exiting` until it settles).
 diff --git a/tools/rune-spikes/src/bin/composer_pills.rs b/tools/rune-spikes/src/bin/composer_pills.rs
