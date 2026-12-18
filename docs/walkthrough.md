@@ -57,7 +57,7 @@ bash tools/capture-walkthrough.sh /tmp/dune-walkthrough-out /tmp/dune-walkthroug
 python3 tools/check-walkthrough.py /tmp/dune-walkthrough-out
 ```
 
-The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--list-scenes`, captures a still and a 60-frame clip per scene, and writes `manifest.json`, `walkthrough.md`, and `walkthrough.html`. Set `WALKTHROUGH_SIZE`, `WALKTHROUGH_SCALE`, `WALKTHROUGH_THEME`, `WALKTHROUGH_FPS`, or `WALKTHROUGH_FRAMES` to change the capture contract.
+The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--list-scenes`, captures a still and a 60-frame clip per scene with `RUNE_CPU_FIRST=only` (the runner has no GPU adapter), and writes `manifest.json`, `walkthrough.md`, and `walkthrough.html`. Set `WALKTHROUGH_SIZE`, `WALKTHROUGH_SCALE`, `WALKTHROUGH_THEME`, `WALKTHROUGH_FPS`, or `WALKTHROUGH_FRAMES` to change the capture contract.
 
 ## Next additions
 

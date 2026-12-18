@@ -20,6 +20,9 @@ scenes_file=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/walkthrough-scenes.txt
 size=${WALKTHROUGH_SIZE:-1280x800}
 scale=${WALKTHROUGH_SCALE:-1}
 theme=${WALKTHROUGH_THEME:-dark}
+# The runner has no GPU adapter; force Rune's CPU 2D rasterizer, which the
+# cpu-boot feature compiles in.
+export RUNE_CPU_FIRST=${RUNE_CPU_FIRST:-only}
 fps=${WALKTHROUGH_FPS:-30}
 frames=${WALKTHROUGH_FRAMES:-60}
 

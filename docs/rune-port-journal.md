@@ -1197,3 +1197,19 @@ and latest-main lanes: patch apply, static font overlay, shell tests, x64
 tarball, and pinned x64 Flatpak all passed with Rune 974a6c17 and the pinned
 wasmi 2.0.4 family. The earlier failed dispatch `50322880095` used the old
 lockfile and is superseded.
+
+### J34 — 2026-12-18: Rune headless walkthrough job and capture scripts
+
+Added a `walkthrough` job to `rune-nightly.yml` that downloads the pinned
+tarball, extracts `serein`, and captures `tools/walkthrough-scenes.txt` with
+Rune's headless engine (`--scene`, `--snap`, `--video`) into a bundle with
+`walkthrough.md`, `walkthrough.html`, `manifest.json`, per-file hashes, and
+logs. The bundle is checked by `tools/check-walkthrough.py` (scene order,
+PNG dimensions, hashes, MP4 video stream) and uploaded as `rune-walkthrough`.
+
+The first capture run failed with `no GPU adapter ... gl not requested`.
+The shell had `tooling` but not Rune's `cpu-boot` feature, so the CPU rasterizer
+fallback was not compiled in. Added `cpu-boot` to the shell's Rune features and
+set `RUNE_CPU_FIRST=only` in the capture script. Patch `0007` was regenerated
+with `tooling` (and the existing wasmi 2.0.4 family pin). The next run should
+validate the capture path; canary remains green on both lanes.
