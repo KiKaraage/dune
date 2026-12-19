@@ -34,8 +34,10 @@ Canonical source of truth for the Rune side is `rune-overlay/` in this repo.
 - HARD: no local Cargo build/test/check/clippy/update/vendor, no lockfile
   regeneration, no tarball/Flatpak build. All Cargo work happens in GitHub
   Actions. Use CI logs only for fixes; never reproduce builds locally.
-- Do not promote the workflow to default main or enable cron without owner
-  confirmation.
+- The workflow now lives on and triggers from default `main`; cron is
+  disabled pending owner confirmation. Do not enable cron without
+  confirmation. The old default branch is `not-main`; the working branch is
+  `main`.
 - Watch runs in the background with no 600s tool cap:
   `gh run watch <id> --exit-status`. A foreground tool timeout SIGTERM’d a
   watcher. Observed timings: latest/main ~9m38s, pinned/Flatpak ~22m34s,

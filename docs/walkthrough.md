@@ -9,7 +9,7 @@ The nightly workflow runs a `walkthrough` job after the pinned build. It downloa
 - `manifest.json` — scene order, capture flags, source commit, run ID, binary hash, and per-file SHA-256/size.
 - `*.log` — capture output for debugging a failed scene.
 
-Download the artifact from the latest successful `rune-nightly` run and open `walkthrough.md` locally; it contains the stills and embedded clips. Each green run also publishes the same bundle to the force-updated `walkthrough-latest` branch at `walkthrough/latest/` (MD, PNGs, MP4s, logs, and `manifest.json`), so the latest result can be read directly from the repository. The artifact is the source of truth for a run; the checked-in page is the durable index and reproduction guide.
+Download the artifact from the latest successful `rune-nightly` run and open `walkthrough.md` locally; it contains the stills and embedded clips. Each green run commits the same bundle to the triggering branch (`main`) at `walkthrough/latest/` (MD, PNGs, MP4s, logs, and `manifest.json`), so the latest result can be read directly from the branch. The artifact is the source of truth for a run; the checked-in page is the durable index and reproduction guide. The previous `walkthrough-latest` branch is no longer updated by this workflow; delete it when you no longer need the historical snapshot.
 
 ## Scene list
 

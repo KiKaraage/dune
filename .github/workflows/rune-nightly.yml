@@ -1,24 +1,25 @@
 # Serein x Rune port nightly canary.
 #
-# Lives in the patch-home repo (default branch: main). GitHub only runs
-# scheduled workflows from the default branch, and cache save-if is armed on
-# that branch; workflow_dispatch works from a feature branch.
-#
-# Pinned lane checks out upstream Serein at rune-overlay/base; canary lane
-# tracks latest upstream/main. Applies the canonical Rune overlay with a
-# base-hash drift check, runs the Rune shell tests, and builds x64-only
-# artifacts: tarball (both lanes) and Flatpak (pinned lane).
+# Lives in the patch-home repo on main (the default branch). The pinned lane
+# checks out upstream Serein at rune-overlay/base; the canary lane tracks
+# latest upstream/main. Applies the canonical Rune overlay with a base-hash
+# drift check, runs the Rune shell tests, and builds x64-only artifacts:
+# tarball (both lanes) and Flatpak (pinned lane). Cron is disabled pending
+# owner confirmation; push/dispatch are the triggers.
 name: rune-nightly
 
+# Cancel superseded runs on the same branch. The walkthrough publisher uses
+# GITHUB_TOKEN, which does not retrigger workflows, so this cannot loop.
+concurrency:
+  group: rune-nightly-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
-  # Temporary feature-branch trigger because GitHub requires a workflow file on
-  # the default branch before workflow_dispatch API calls work. Scoped to the
-  # setup branch only; remove when promoting to main at the Step 3 gate.
   push:
     branches:
-      - setup/rune-nightly
-  schedule:
-    - cron: '23 4 * * *'  # daily canary; adjust as needed
+      - main
+  # schedule disabled pending owner confirmation (see
+  # docs/ci-overlay-workflow.md); enable deliberately, not implicitly.
   workflow_dispatch:
     inputs:
       base:
@@ -100,7 +101,9 @@ jobs:
       # Swatinem/rust-cache, same action Serein's ci.yml uses. The Rune shell
       # is its OWN workspace (tools/rune-shell has its own [workspace]), so it
       # gets its own workspaces entry and target dir; the cache key is distinct
-      # per lane. save-if is default-branch-only by design.
+      # per lane. main is the canonical branch, so save-if now actually saves
+      # on the branch the workflow runs on (it did not when the workflow lived
+      # on the feature branch).
       - uses: Swatinem/rust-cache@v2.9.2
         with:
           workspaces: |
@@ -127,13 +130,13 @@ jobs:
 
       - name: Rune shell tests
         working-directory: serein/tools/rune-shell
-        run: cargo test --locked
+        run: time cargo test --locked
 
       - name: Build tarball (x64)
         working-directory: serein
         run: |
           set -eu
-          cargo build --release --locked --manifest-path tools/rune-shell/Cargo.toml \
+          time cargo build --release --locked --manifest-path tools/rune-shell/Cargo.toml \
             --target-dir tools/rune-shell/target
           rm -rf dist-pkg
           mkdir -p dist-pkg/share/applications dist-pkg/share/icons
@@ -150,7 +153,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak install --user --noninteractive --no-related flathub \
+          time flatpak install --user --noninteractive --no-related flathub \
             org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
 
       - name: Build Flatpak (x64, pinned lane only — canary stops at tests+tarball)
@@ -158,7 +161,7 @@ jobs:
         working-directory: serein
         run: |
           python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
-          python3 packaging/flatpak/build.py target/flatpak-build
+          time python3 packaging/flatpak/build.py target/flatpak-build
 
       - name: Upload tarball artifact
         uses: actions/upload-artifact@v7.0.1
@@ -239,19 +242,37 @@ jobs:
           name: rune-walkthrough
           path: walkthrough-bundle
 
-      - name: Publish latest walkthrough snapshot
+      - name: Publish walkthrough to triggering branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
+          branch="${{ github.ref_name }}"
+          # main is the default/canonical branch; commit the bundle there.
+          # GITHUB_TOKEN pushes do not retrigger workflows, so this cannot loop.
           tmp=$(mktemp -d)
           git init -q "$tmp"
           cd "$tmp"
           git config user.name "rune-nightly[bot]"
           git config user.email "rune-nightly@localhost"
-          mkdir -p walkthrough/latest
-          cp -a "$GITHUB_WORKSPACE/walkthrough-bundle/." walkthrough/latest/
-          git add walkthrough/latest
-          git commit -m "chore: publish walkthrough ${GITHUB_RUN_ID}"
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git push --force origin HEAD:walkthrough-latest
+          for attempt in 1 2 3; do
+            git fetch -q --depth=1 origin "$branch"
+            git checkout -q -B publish FETCH_HEAD
+            rm -rf walkthrough/latest
+            mkdir -p walkthrough/latest
+            cp -a "$GITHUB_WORKSPACE/walkthrough-bundle/." walkthrough/latest/
+            git add walkthrough/latest
+            if git diff --cached --quiet; then
+              echo "Walkthrough content unchanged; skipping commit."
+              exit 0
+            fi
+            git commit -q -m "chore: publish walkthrough ${GITHUB_RUN_ID}"
+            if git push -q origin "publish:${branch}"; then
+              echo "Published walkthrough to ${branch}."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Failed to push walkthrough to ${branch} after retries." >&2
+          exit 1

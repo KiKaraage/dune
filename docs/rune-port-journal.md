@@ -1259,3 +1259,43 @@ tree and passed the 9 dialog tests.
 
 **CI result.** Run `50494018570` is green on both lanes plus walkthrough and
 publish-walkthrough.
+
+### J38 — 2026-12-19: persisted renderer setting (slice B)
+
+Settings > General > Graphics gains Automatic (default), Hardware GPU, and
+CPU/Software. The choice is read in `main` before the Rune window/renderer is
+created and mapped to Rune `CpuFirst` (`Auto`/`Gpu`/`Only`); it is persisted
+to `$XDG_CONFIG_HOME/cz.viceverse.serein/renderer` (or
+`$HOME/.config/cz.viceverse.serein/renderer`) as `auto`/`gpu`/`only`. Changing
+it requires a restart/next launch (no re-exec/self-restart); the UI says so.
+`SEREIN_RUNE_RENDERER` is a test/debug override. Flatpak keeps the Slice A
+Intel ICD default; this setting changes Rune's CPU-first/GPU choice, not the
+ICD list. Hardware GPU uses `CpuFirst::Gpu` with Rune's documented CPU
+fallback (not `Off`/silent hang); CPU/Software uses `CpuFirst::Only`/CpuPainter.
+
+Unit tests cover parse/default/round-trip/`as_str` and the `CpuFirst` mapping
+(no GPU required). Non-English catalogs carry English fallback for the three new
+labels (i18n pass follow-up); save errors are ignored; no new scene/page (the
+option lives in the existing General > Graphics page). The existing GPU/API
+selects remain stubs; the renderer radios are the effective startup setting.
+
+**CI result.** Run `50498458208` is green on both lanes: latest 11m46s,
+pinned/Flatpak 22m9s, walkthrough 37s, publish 10s.
+
+### J39 — 2026-12-19: default branch rename to main, E1 efficiency, walkthrough on main
+
+Renamed the working/default branch `setup/rune-nightly` to `main` (the old
+default is `not-main`); updated the workflow trigger to `main`, removed the
+temporary feature-branch comment, and disabled the cron schedule pending
+owner confirmation. Added workflow-level `concurrency` with
+`cancel-in-progress: true` (Serein pattern) and per-step timings around the
+Rune tests, tarball build, and Flatpak install/build. The rust-cache
+`save-if` is main-only; now that the workflow runs on main, it actually
+saves caches (it did not when the workflow lived on the feature branch).
+The walkthrough publisher now commits the bundle to the triggering branch
+(`main`) at `walkthrough/latest/` instead of skipping the default branch and
+instead of the old dedicated `walkthrough-latest` branch; GITHUB_TOKEN pushes
+do not retrigger workflows. The old `walkthrough-latest` is no longer
+updated.
+
+CI validation: pending (run appended after the green run).
