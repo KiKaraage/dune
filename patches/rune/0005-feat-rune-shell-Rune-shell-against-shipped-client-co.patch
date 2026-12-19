@@ -1,4 +1,4 @@
-From ecce55b027beaf2b8e976a7d83c356c51db5e7b6 Mon Sep 17 00:00:00 2001
+From d503020c4e28525ce65cff5cba16baed484ca38d Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,7 +10,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 4136 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 4141 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
@@ -20,8 +20,8 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/pages.rs           | 1781 ++++++++++
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 +++++++
- tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 14149 insertions(+)
+ tools/rune-shell/src/thread_create.rs   |  188 +
+ 16 files changed, 14154 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..b9b1215d
+index 00000000..1b77eadf
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,4136 @@
+@@ -0,0 +1,4141 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -4451,9 +4451,14 @@ index 00000000..b9b1215d
 +    // Linux decorations are chosen when the window is created: Native
 +    // launches decorated with no Rune titlebar; Custom/Hidden launch under
 +    // Rune's own frame with our caption buttons (`controls(false)`).
++    // Desktop integration: the Wayland app_id/X11 WM_CLASS must be the
++    // Flatpak app id (egui parity: `.with_app_id("cz.viceverse.serein")`),
++    // or shells cannot associate the window with the exported desktop
++    // entry/icon and it never registers on the taskbar.
++    let app = rune::App::new(spec).app_id("cz.viceverse.serein");
 +    match initial_title_bar_mode() {
-+        TitleBarMode::Native => rune::App::new(spec).run(),
-+        TitleBarMode::Custom | TitleBarMode::Hidden => rune::App::new(spec)
++        TitleBarMode::Native => app.run(),
++        TitleBarMode::Custom | TitleBarMode::Hidden => app
 +            .titlebar(rune::Titlebar::new(36.0).controls(false).own_frame(true))
 +            .run(),
 +    }
