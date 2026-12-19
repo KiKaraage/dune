@@ -1,8 +1,8 @@
 {
   "schema": "dune-walkthrough-v1",
   "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
-  "source_commit": "d624fed58c32e23c6702761aac997f7c27c4d1ad",
-  "run_id": "50506107416",
+  "source_commit": "48ffde9ceb7b558cb7e5a2eebb16e6a315ea6de5",
+  "run_id": "50542233701",
   "repo": "KiKaraage/dune",
   "binary": {
     "path": "serein",
@@ -26,7 +26,7 @@
       "--video"
     ]
   },
-  "generated_at": "2026-12-19T15:52:25.834912+00:00",
+  "generated_at": "2026-12-19T21:44:19.707005+00:00",
   "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "scenes": [
     {
