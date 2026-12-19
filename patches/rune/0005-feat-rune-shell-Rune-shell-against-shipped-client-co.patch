@@ -1,4 +1,4 @@
-From c9a539fac4c4cc078a493678cf81f6f6497c9be4 Mon Sep 17 00:00:00 2001
+From 20c72bd68fccbff7db2c3c6c2ef912e2770a24db Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,7 +10,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 4132 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 4133 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 +++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 14145 insertions(+)
+ 16 files changed, 14146 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..42370779
+index 00000000..ebe7f280
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,4132 @@
+@@ -0,0 +1,4133 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -4660,24 +4660,24 @@ index 00000000..42370779
 +        assert!(has_key(&rt, "titlebar-minimize"), "minimize mounted");
 +        assert!(has_key(&rt, "titlebar-maximize"), "maximize mounted");
 +        assert!(has_key(&rt, "titlebar-close"), "close mounted");
++        // Removed subtrees linger through their exit transition; settle so
++        // only live (mounted, non-exiting) elements remain.
 +        rt.state.set_title_bar_mode(TitleBarMode::Native);
 +        rt.invalidate();
++        rt.settle_all();
 +        rt.frame(0.0);
-+        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Native);
-+        let hits: Vec<_> = rt.elements().iter().filter(|e| e.key.as_deref() == Some("titlebar-close")).map(|e| e.path.clone()).collect();
-+        assert!(hits.is_empty(), "native mode draws no bar, hits: {hits:?}");
++        assert!(rt.find("titlebar-close").is_none(), "native mode draws no live bar");
 +        rt.state.set_title_bar_mode(TitleBarMode::Hidden);
 +        rt.invalidate();
++        rt.settle_all();
 +        rt.frame(0.0);
-+        for _ in 0..3 { rt.frame(1.0 / 120.0); }
-+        let hits: Vec<_> = rt.elements().iter().filter(|e| e.key.as_deref() == Some("titlebar-close")).map(|e| e.path.clone()).collect();
-+        assert!(hits.is_empty(), "hidden mode draws no bar, hits: {hits:?}");
++        assert!(rt.find("titlebar-close").is_none(), "hidden mode draws no live bar");
 +        rt.state.set_title_bar_mode(TitleBarMode::Custom);
 +        rt.state.open_settings();
 +        rt.invalidate();
++        rt.settle_all();
 +        rt.frame(0.0);
-+        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert!(has_key(&rt, "settings-modal"), "settings mounted under the bar");
 +        let (x, y) = rt.find("titlebar-back").expect("back present");
 +        rt.pointer_down(x, y);
@@ -4700,15 +4700,16 @@ index 00000000..42370779
 +        rt.pointer_down(x, y);
 +        rt.pointer_up(x, y);
 +        rt.frame(0.0);
-+        for _ in 0..3 { rt.frame(1.0 / 120.0); }
++        rt.settle_all();
++        rt.frame(0.0);
 +        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Native);
-+        let hits: Vec<_> = rt.elements().iter().filter(|e| e.key.as_deref() == Some("titlebar-close")).map(|e| e.path.clone()).collect();
-+        assert!(hits.is_empty(), "native radio drops the drawn bar, hits: {hits:?}");
++        assert!(rt.find("titlebar-close").is_none(), "native radio drops the drawn bar");
 +        let (x, y) = rt.find("gen-titlebar-custom").expect("custom radio present");
 +        rt.pointer_down(x, y);
 +        rt.pointer_up(x, y);
 +        rt.frame(0.0);
-+        for _ in 0..3 { rt.frame(1.0 / 120.0); }
++        rt.settle_all();
++        rt.frame(0.0);
 +        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Custom);
 +        assert!(has_key(&rt, "titlebar-close"), "custom radio restores the drawn bar");
 +    }
