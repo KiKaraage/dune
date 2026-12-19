@@ -1,0 +1,8 @@
+rune: 1 frames at 60 fps, gpu init 0.2 ms, first frame 13.14 ms, frame cpu mean 13.140 ms p50 13.140 p95 13.140 max 13.140, 423 instances
+rune: frame cpu p99 13.140 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 120, glyphs 380
+rune: wrote walkout/search.mp4 (60 frames at 30 fps)
+rune: 60 frames in 0.35 s wall (171.5 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.2 ms, first frame 13.19 ms, frame cpu mean 2.329 ms p50 1.772 p95 4.749 max 13.187, 423 instances
+rune: frame cpu p99 6.456 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 1.758 p95 4.101 ms), layout nodes 120, glyphs 380
