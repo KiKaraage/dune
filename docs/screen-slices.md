@@ -59,18 +59,98 @@ list. Work these milestones in order, one commit plus one CI loop each.
 
 | Milestone | Slice(s) | Why it is next | Status |
 | --- | --- | --- | --- |
-| M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Largest audit gap and channel-scoped (distinct from the already ported server settings) | next |
-| M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Global/server scope, avatar, name/nickname, pronouns, bio, colour, save/load/error | queued |
+| M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Largest audit gap and channel-scoped (distinct from the already ported server settings); the shell's channel menu is only copy-link/archive/mute/close | next |
+| M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Settings > Profile editor is ported (global name/bio/pronouns + save); the full viewer/popover with Board/Activity/Friends/Servers and profile actions is not | partial: editor ported, viewer/popover queued |
 | M3 | Search filters modal — §6 conversation search, §9 filters | Search pane is text-query only; needs From/In/Mentions, Has, date, author type, pinned | queued |
-| M4 | Runtime verification/captcha — §1 invite/verification, §9 | Distinct from onboarding; invite/friend/DM/message challenges, verify/cancel, retry | queued |
-| M5 | New Message / group DM picker — §4 DM/group, §9 picker | Shell has Add Friend but no picker or group-add flow | queued |
+| M4 | Runtime verification/captcha — §1 invite/verification, §9 | Onboarding is ported; invite/friend/DM/message challenges, verify/cancel, retry are not | queued |
+| M5 | New Message / group DM picker — §4 DM/group, §9 picker | Prototype ported in patch `0005` (`new_message.rs`): issues the command and closes immediately, no await of `group_action_completed`/`select_created_group`, commands drained/logged not executed, group add requires exactly one recipient, entry is the header button (not the egui DirectMessages heading action), full egui search/roster/captcha/invite nuances incomplete | prototype ported; completion backlog |
 | M6 | Attachment/media viewer and players — §4 messages, §9 attachment viewer/fullscreen video | Labels/cards only; no fullscreen viewer, zoom/pan, or media playback | queued |
-| M7 | Moderation confirmations + contact editor — §8 member moderation, §9 contact editor/member moderation | Members page is list-only; add timeout/kick/ban and note/nickname editing | queued |
+| M7 | Moderation confirmations + contact editor — §8 member moderation, §9 contact editor/member moderation | Members page is list-only; no timeout/kick/ban and no note/nickname editing | queued |
 | M8 | Remaining breadth — §4 threads/forum/archive, §2 shell/panes, §5 guild, §6 switcher, §7 other settings, §1 boot, §10 extensions | Continue after the dialog gaps; each slice is still a separate CI loop | later |
 
 Physical reading order: §9, §4, §3, §8, §7, §2, §5, §6, §1, §10, then the
 reference axes §11–§12. Section numbers are stable anchors, so cross-references
 such as "Server settings are §8" stay valid when the body is reordered.
+
+## Rune shell port status (what patch `0005` actually covers)
+
+The rest of this document inventories the **egui** UI. This section records the
+Rune shell port on `setup/rune-nightly` (patch `0005` + follow-up fixes) so the
+audit gaps are not misread as "not started". The shell is a preview/prototype
+port against the shipped `client_core` seam: commands are drained and logged,
+not executed by this binary, and several pages are deliberate stubs.
+
+Ported and wired:
+
+- **Shell chrome**: narrow/wide layouts, rail/sidebar/channel list, user panel,
+  member pane, DM/profile panes, search/pins panes, forum posts, thread view,
+  voice detail, Friends page, home/DMs, polls, components, stickers, onboarding,
+  switcher, channel browser, archives, join-server input, server menu with
+  notifications/privacy/leave dialogs, channel menu (copy link/archive/mute/close),
+  post menu (reply/forward/thread/edit/delete), inline edit + delete confirm,
+  app title bar (Custom/Native/Hidden, 36px, caption buttons, Close app),
+  Settings opened from the gear/avatar and closed by X/Esc/Back, and instant
+  navigation swaps (`instant_changes` on the persistent containers, so channel/
+  server/Friends/chat switches do not replay the default enter/exit opacity fade).
+- **User settings (16 pages)**: all pages mount. Depth varies — Profile is a real
+  editor (name/bio/pronouns + save via `save_own_profile`); Language & Time,
+  Appearance, Chat, Notifications, Voice, Storage, Messaging Permissions and
+  General have real controls (General also has the title-bar radios, tray switch,
+  and Close app); Account has an Edit Profile jump but its logout row is inert;
+  Keybinds is a read-only chord list (no recording); Activity, Updates, Themes,
+  Network (stubbed as "Direct — no bypass (preview)") and the Extensions catalog
+  are minimal/preview.
+- **Server settings (10 pages)**: all pages mount. Profile/Engagement are real
+  forms with a Save Changes bar (pages 0–2); Members/Roles/Invites/Integrations/
+  Audit Log are list-only stubs. No member moderation.
+- **Thread create**: real modal (starter context, suggested/editable name, error
+  status). It closes when the channel action is *accepted*, not when
+  `channel_action_succeeded` arrives, and does not select the created thread —
+  the egui success/find/select flow is not implemented.
+- **Forward message**: dialog with destination search (16), up to 5 pinned
+  targets, source preview (spoiler hidden, 240-char truncation,
+  attachment/embedded-only/missing copies), optional note, per-target statuses
+  read from `core.pending` (sending/rejected/ambiguous/confirmed), and a
+  Done/Cancel footer once anything is sent. Not implemented: targets/note
+  locking after submit, send disabled when no targets, and the cannot-forward
+  gate (it relies on `prepare_forward` returning no commands).
+- **Poll creator**: question (300), answer rows (add, remove down to two),
+  duration select (1/4/8/24/72/168 h), multiselect switch, validity gating via
+  `Create::valid()` + `can_create_poll`, and an invalid hint. Not implemented:
+  per-answer emoji, a posting lock/"Posting" state, an in-dialog error notice
+  (it notifies instead), and awaiting `polls.created` (Post closes immediately
+  after issuing the command).
+- **New Message picker**: prototype as described in M5 above — issues the command
+  and closes immediately; no await of `group_action_completed`/`select_created_group`;
+  commands drained/logged not executed; group add requires exactly one recipient;
+  entry is the header button, not the egui DirectMessages heading action; full
+  egui search/roster/captcha/invite nuances incomplete.
+- **Server invite dialog**: picker (channel select, no-eligible-channel warning,
+  friend search with send statuses, link row create/copy, edit-link opens
+  settings, permission warning) and settings (expiry 30 m–30 d/never, max uses
+  none/1/5/10/25/50/100, temporary membership, generating/pending, back to
+  picker) — close to the egui slice.
+- **Profile panes**: a docked 340 px card (banner/name/username/pronouns/bio/
+  roles + Message) for any user and a DM variant; this is the docked profile,
+  not the full viewer.
+
+Prototype or absent (do not treat the egui checklist as ported):
+
+- Contact editor, member moderation (timeout/kick/ban), server admin
+  confirmations (rename/delete emoji, nickname, kick, prune), and the Channel
+  dialog (create/edit/duplicate/delete, Overview/Permissions/Integrations,
+  permission editor, delete confirm, integrations discard) — absent. The channel
+  menu is only copy-link/archive/mute/close. M1 is still the next dialog gap.
+- Attachment viewer/fullscreen video/zoom-pan/players — absent; message
+  attachments are labels/cards only (M6).
+- Full profile viewer/popover (Board/Activity/Friends/Servers tabs, webhook
+  exclusion, guild-tag popout, image viewer, profile actions beyond Message) —
+  absent; only the docked card above.
+- Join-server flow beyond the invite input + preview/invite request — no
+  Choose/Audience/Customize, preview review states, or create-server flow.
+- Runtime verification/captcha (onboarding only), search filters (text query
+  only), GIF picker beyond the panel stub, keybind recording, and the stubbed
+  settings pages listed above.
 
 ## 9. Dialogs, pickers, and media viewers that overlay a screen
 
