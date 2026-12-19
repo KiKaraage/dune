@@ -1,4 +1,4 @@
-From f933a4943044f1ced3a3bc72e590d86f412cdbce Mon Sep 17 00:00:00 2001
+From 54e0e0e90739aaa400f9f86008b4eecd6df50009 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -6831,7 +6831,7 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/new_message.rs b/tools/rune-shell/src/new_message.rs
 new file mode 100644
-index 00000000..519cb94d
+index 00000000..cfd1180e
 --- /dev/null
 +++ b/tools/rune-shell/src/new_message.rs
 @@ -0,0 +1,340 @@
@@ -6933,9 +6933,7 @@ index 00000000..519cb94d
 +}
 +
 +pub fn dialog(s: &App) -> rune::El {
-+    let Some(group) = s.new_message_group else {
-+        return el().key("new-message-missing").w(0.0).h(0.0);
-+    };
++    let group = s.new_message_group;
 +    if s.new_message_generation != s.core.generation {
 +        return el().key("new-message-stale").w(0.0).h(0.0);
 +    }
@@ -6943,7 +6941,9 @@ index 00000000..519cb94d
 +    let words: Vec<&str> = query.split_whitespace().collect();
 +    let mut matches: Vec<(String, model::User)> = Vec::new();
 +    for friend in s.core.friends() {
-+        if !s.core.group_recipient_eligible(group, friend.id) {
++        if let Some(group) = group
++            && !s.core.group_recipient_eligible(group, friend.id)
++        {
 +            continue;
 +        }
 +        let name = s.core.user_display_name(friend).to_lowercase();
@@ -6957,7 +6957,7 @@ index 00000000..519cb94d
 +    });
 +    matches.truncate(FRIENDS);
 +
-+    let full_group = matches!(s.core.group_dm_slots(group), Some(0));
++    let full_group = group.is_some_and(|channel| matches!(s.core.group_dm_slots(channel), Some(0)));
 +    let pending = if s.new_message_group.is_some() {
 +        s.core.group_action_pending()
 +    } else {
