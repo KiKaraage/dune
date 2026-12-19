@@ -281,6 +281,7 @@ jobs:
 
       - name: Build Flatpak (x64)
         if: steps.compare.outputs.bump == 'true'
+        working-directory: serein
         run: |
           set -eu
           python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
