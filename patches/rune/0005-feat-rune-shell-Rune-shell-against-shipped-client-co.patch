@@ -1,4 +1,4 @@
-From aae20b077476fbb6cb24a135b1507a56938d2a12 Mon Sep 17 00:00:00 2001
+From 19fa3822d7dd326e1fc70b090c28bb2eb1ec169e Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -6831,7 +6831,7 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/new_message.rs b/tools/rune-shell/src/new_message.rs
 new file mode 100644
-index 00000000..ce354a17
+index 00000000..2470a532
 --- /dev/null
 +++ b/tools/rune-shell/src/new_message.rs
 @@ -0,0 +1,337 @@
@@ -7165,7 +7165,7 @@ index 00000000..ce354a17
 +        let user = self.new_message_selected[0];
 +        match self.core.add_group_recipient(group, user) {
 +            Some(cmd) => {
-+                self.drain(cmd);
++                self.drain(Some(cmd));
 +                self.close_new_message();
 +            }
 +            None => self.new_message_error = Some(self.core.status.to_owned()),
