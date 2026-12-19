@@ -1,0 +1,297 @@
+# Daily Rune pin updater.
+#
+# Tracks anomalyco/opencode's packages/desktop/Cargo.lock and, when the pinned
+# anomalyco/rune revision changes, runs the full pinned checks (tests, release
+# tarball, Flatpak) on the bump. Only if they pass does it push
+# rune-pin/<rev-short> and open/update a PR. A red bump fails the workflow
+# without a PR, per owner decision.
+#
+# The main build workflow's cron remains disabled; this is the only daily cron.
+name: rune-pin-update
+
+on:
+  schedule:
+    - cron: '0 3 * * *'  # 03:00 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: rune-pin-update
+  cancel-in-progress: true
+
+env:
+  OPENCODE_REPO: anomalyco/opencode
+  OPENCODE_LOCK_PATH: packages/desktop/Cargo.lock
+  RUNE_REPO: anomalyco/rune
+  SEREIN_REPO: ViceVerse-cz/Serein
+  STATE_FILE: .github/rune-pin-state.json
+  REPORT_FILE: .github/rune-pin-update.md
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout dune
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Read opencode lockfile and Rune rev
+        id: lock
+        run: |
+          set -eu
+          # Unauthenticated public reads: GITHUB_TOKEN is scoped to dune and
+          # cannot read anomalyco/opencode.
+          default=$(curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}" | jq -r .default_branch)
+          curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}/contents/${OPENCODE_LOCK_PATH}?ref=${default}" > /tmp/lock-api.json
+          jq -r .content /tmp/lock-api.json | base64 -d > /tmp/opencode-Cargo.lock
+          lock_blob=$(jq -r .sha /tmp/lock-api.json)
+          lock_commit=$(curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}/commits?path=${OPENCODE_LOCK_PATH}&ref=${default}&per_page=1" | jq -r '.[0].sha')
+          python3 - <<'PY' > /tmp/rune-pins.json
+          import json, tomllib
+          with open('/tmp/opencode-Cargo.lock', 'rb') as fh:
+              lock = tomllib.load(fh)
+          revs = set()
+          crates = []
+          for pkg in lock.get('package', []):
+              src = pkg.get('source', '')
+              if 'anomalyco/rune' not in src:
+                  continue
+              rev = src.split('rev=')[1].split('#')[0]
+              revs.add(rev)
+              crates.append(pkg['name'])
+          if len(revs) != 1:
+              raise SystemExit(f"expected one anomalyco/rune rev, got {sorted(revs)}")
+          print(json.dumps({'rune_rev': revs.pop(), 'crates': sorted(crates)}))
+          PY
+          echo "default=${default}" >> "$GITHUB_OUTPUT"
+          echo "lock_blob=${lock_blob}" >> "$GITHUB_OUTPUT"
+          echo "lock_commit=${lock_commit}" >> "$GITHUB_OUTPUT"
+          echo "rune_rev=$(jq -r .rune_rev /tmp/rune-pins.json)" >> "$GITHUB_OUTPUT"
+          echo "crate_count=$(jq '.crates | length' /tmp/rune-pins.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with overlay/state
+        id: compare
+        run: |
+          set -eu
+          new_rev="${{ steps.lock.outputs.rune_rev }}"
+          overlay_revs=$( { sed -n 's/.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' rune-overlay/tools/rune-shell/Cargo.toml rune-overlay/tools/rune-spikes/Cargo.toml; } | sort -u )
+          overlay_rev_count=$(printf '%s\n' "$overlay_revs" | sed '/^$/d' | wc -l)
+          if [ "$overlay_rev_count" -ne 1 ]; then
+            echo "overlay has mixed/missing Rune revs:" >&2
+            echo "$overlay_revs" >&2
+            exit 1
+          fi
+          overlay_rev=$(printf '%s\n' "$overlay_revs" | head -n1)
+          echo "overlay_rev=${overlay_rev}" >> "$GITHUB_OUTPUT"
+          echo "new_rev=${new_rev}" >> "$GITHUB_OUTPUT"
+          if [ "$new_rev" = "$overlay_rev" ]; then
+            echo "bump=false" >> "$GITHUB_OUTPUT"
+            echo "Rune pin already at ${new_rev}; nothing to do."
+          else
+            echo "bump=true" >> "$GITHUB_OUTPUT"
+            echo "Bump Rune: ${overlay_rev} -> ${new_rev}"
+          fi
+
+      - name: Resolve Serein base
+        id: base
+        if: steps.compare.outputs.bump == 'true'
+        run: |
+          set -eu
+          upstream="https://github.com/${SEREIN_REPO}.git"
+          ref=$(tr -d '[:space:]' < rune-overlay/base)
+          # Resolve movable refs to a full SHA; a SHA input is used directly
+          # (git ls-remote does not advertise arbitrary SHAs).
+          sha=$(git ls-remote "$upstream" "$ref" 2>/dev/null | head -n 1 | cut -f1)
+          if [ -z "$sha" ]; then
+            sha=$ref
+          fi
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7.0.1
+        if: steps.compare.outputs.bump == 'true'
+        with:
+          repository: ${{ env.SEREIN_REPO }}
+          ref: ${{ steps.base.outputs.sha }}
+          persist-credentials: false
+          path: serein
+
+      - name: Install Linux build dependencies
+        if: steps.compare.outputs.bump == 'true'
+        working-directory: serein
+        run: |
+          sudo bash packaging/linux/install-build-deps.sh
+          sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
+
+      - uses: dtolnay/rust-toolchain@master
+        if: steps.compare.outputs.bump == 'true'
+        with:
+          toolchain: 1.100.1
+
+      - name: Prepare bump (apply overlay, update revs, regenerate shell lock)
+        if: steps.compare.outputs.bump == 'true'
+        run: |
+          set -eu
+          bash tools/apply-rune-overlay.sh serein rune-overlay
+          mkdir -p serein/assets/fonts
+          cp -a assets/fonts/. serein/assets/fonts/
+          old_rev="${{ steps.compare.outputs.overlay_rev }}"
+          new_rev="${{ steps.lock.outputs.rune_rev }}"
+          cp rune-overlay/tools/rune-shell/Cargo.lock /tmp/old-shell-Cargo.lock
+          cp /tmp/opencode-Cargo.lock /tmp/new-opencode-Cargo.lock
+          for ws in tools/rune-shell tools/rune-spikes; do
+            sed -i "s/${old_rev}/${new_rev}/g" "serein/$ws/Cargo.toml"
+          done
+          cd serein/tools/rune-shell
+          # Regenerate every pinned Rune git dependency at the new rev. Plain
+          # cargo update (rather than -p rune -p rune-kit-core) also moves the
+          # sibling rune-* git deps that share the overlay rev.
+          cargo update
+          grep -q "rev=${new_rev}" Cargo.lock
+          if grep -q "rev=${old_rev}" Cargo.lock; then
+            echo "lock still contains the old Rune rev" >&2
+            exit 1
+          fi
+          grep -q "${new_rev}" ../rune-spikes/Cargo.toml
+          if grep -q "${old_rev}" ../rune-spikes/Cargo.toml; then
+            echo "spikes still contain the old Rune rev" >&2
+            exit 1
+          fi
+
+      # Swatinem/rust-cache: after the overlay/fonts/rev update so both
+      # workspaces exist (the action errors on a missing workspace path).
+      - uses: Swatinem/rust-cache@v2.9.2
+        if: steps.compare.outputs.bump == 'true'
+        with:
+          workspaces: |
+            serein -> target
+            serein/tools/rune-shell -> target
+          key: rune-pin-update
+          cache-on-failure: true
+          save-if: true
+
+      - name: Rune shell tests
+        if: steps.compare.outputs.bump == 'true'
+        working-directory: serein/tools/rune-shell
+        run: time cargo test --locked
+
+      - name: Build tarball (x64)
+        if: steps.compare.outputs.bump == 'true'
+        working-directory: serein
+        run: |
+          set -eu
+          time cargo build --release --locked --manifest-path tools/rune-shell/Cargo.toml \
+            --target-dir tools/rune-shell/target
+          rm -rf dist-pkg
+          mkdir -p dist-pkg/share/applications dist-pkg/share/icons
+          install -m755 tools/rune-shell/target/release/rune-shell dist-pkg/serein
+          install -m644 packaging/linux/serein.desktop \
+            dist-pkg/share/applications/cz.viceverse.serein.desktop
+          cp -a packaging/linux/hicolor dist-pkg/share/icons/hicolor
+          desktop-file-validate dist-pkg/share/applications/cz.viceverse.serein.desktop
+          tar -czf "rune-pin-update-linux-x86_64.tar.gz" -C dist-pkg .
+
+      - name: Install Flatpak build environment
+        if: steps.compare.outputs.bump == 'true'
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          time flatpak install --user --noninteractive --no-related flathub \
+            org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
+
+      - name: Clear stale Flatpak build dir
+        if: steps.compare.outputs.bump == 'true'
+        working-directory: serein
+        run: rm -rf target/flatpak-build
+
+      - name: Build Flatpak (x64)
+        if: steps.compare.outputs.bump == 'true'
+        working-directory: serein
+        run: |
+          set -eu
+          python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
+          time python3 packaging/flatpak/build.py target/flatpak-build
+
+      - name: Publish bump PR if green
+        if: steps.compare.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_REV: ${{ steps.lock.outputs.rune_rev }}
+          OLD_REV: ${{ steps.compare.outputs.overlay_rev }}
+          OPENCODE_COMMIT: ${{ steps.lock.outputs.lock_commit }}
+          OPENCODE_BLOB: ${{ steps.lock.outputs.lock_blob }}
+          CRATE_COUNT: ${{ steps.lock.outputs.crate_count }}
+        run: |
+          set -eu
+          # Copy the updated overlay files back to the canonical overlay.
+          cp serein/tools/rune-shell/Cargo.toml serein/tools/rune-shell/Cargo.lock \
+            rune-overlay/tools/rune-shell/
+          cp serein/tools/rune-spikes/Cargo.toml rune-overlay/tools/rune-spikes/
+          # Report inputs.
+          old_opencode_commit=$(jq -r '.opencode_commit // empty' "$STATE_FILE" 2>/dev/null || true)
+          if [ -n "$old_opencode_commit" ]; then
+            curl -fsSL "https://raw.githubusercontent.com/${OPENCODE_REPO}/${old_opencode_commit}/${OPENCODE_LOCK_PATH}" \
+              > /tmp/old-opencode-Cargo.lock
+            opencode_diff=$(diff -u /tmp/old-opencode-Cargo.lock /tmp/new-opencode-Cargo.lock || true)
+          else
+            opencode_diff="_No previous opencode commit recorded; first bump._"
+          fi
+          lock_diff=$(diff -u /tmp/old-shell-Cargo.lock rune-overlay/tools/rune-shell/Cargo.lock || true)
+          overlay_diff=$(git diff -- rune-overlay || true)
+          compare=$(gh api "repos/${RUNE_REPO}/compare/${OLD_REV}...${NEW_REV}")
+          ahead_by=$(jq -r '.ahead_by' <<<"$compare")
+          compare_commits=$(jq -r '.commits[]? | "- " + .sha[0:8] + " " + (.commit.message | split("\n")[0])' <<<"$compare")
+          {
+            echo "# Rune pin update: ${NEW_REV}"
+            echo
+            echo "- Opencode default branch lockfile: \`${OPENCODE_LOCK_PATH}\` at commit \`${OPENCODE_COMMIT}\` (blob \`${OPENCODE_BLOB}\`)."
+            echo "- Rune rev: \`${OLD_REV}\` -> \`${NEW_REV}\`."
+            echo "- Direct Rune crates in opencode's lockfile: ${CRATE_COUNT}."
+            echo "- Rune compare: ahead_by ${ahead_by}; <https://github.com/${RUNE_REPO}/compare/${OLD_REV}...${NEW_REV}>."
+            echo
+            echo "## Rune commits"
+            echo "$compare_commits"
+            echo
+            echo "## opencode Cargo.lock diff"
+            echo '```diff'
+            echo "$opencode_diff"
+            echo '```'
+            echo
+            echo "## Regenerated shell Cargo.lock diff"
+            echo '```diff'
+            echo "$lock_diff"
+            echo '```'
+            echo
+            echo "## Overlay diff"
+            echo '```diff'
+            echo "$overlay_diff"
+            echo '```'
+            echo
+            echo "Full pinned checks (tests, release tarball, Flatpak) passed in this run."
+          } > "$REPORT_FILE"
+          jq -n --arg rev "$NEW_REV" --arg commit "$OPENCODE_COMMIT" --arg blob "$OPENCODE_BLOB" \
+            --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{overlay_rune_rev: $rev, opencode_commit: $commit, opencode_lockfile_blob: $blob, last_bump_at: $at}' \
+            > "$STATE_FILE"
+          branch="rune-pin/${NEW_REV:0:16}"
+          git checkout -B "$branch"
+          git add rune-overlay/tools/rune-shell/Cargo.toml rune-overlay/tools/rune-shell/Cargo.lock \
+            rune-overlay/tools/rune-spikes/Cargo.toml "$STATE_FILE" "$REPORT_FILE"
+          git -c user.name="rune-pin-bot" -c user.email="rune-pin-bot@localhost" \
+            commit -m "chore(rune): pin Rune to ${NEW_REV:0:16} from opencode lockfile"
+          git push --force origin "HEAD:$branch"
+          if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
+            gh pr edit "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" \
+              --title "chore(rune): pin Rune to ${NEW_REV:0:16} (opencode lockfile)" \
+              --body-file "$REPORT_FILE"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "chore(rune): pin Rune to ${NEW_REV:0:16} (opencode lockfile)" \
+              --body-file "$REPORT_FILE"
+          fi

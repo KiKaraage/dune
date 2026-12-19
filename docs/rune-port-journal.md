@@ -1299,3 +1299,44 @@ do not retrigger workflows. The old `walkthrough-latest` is no longer
 updated.
 
 CI validation: pending (run appended after the green run).
+
+### J41 — 2026-12-19: main E1 run, warm rerun, daily opencode Rune pin updater
+
+Efficiency run `50501779369` (attempt 1, commit `6f60acc`) is green on main:
+latest 8m56s, pinned/Flatpak 23m0s, walkthrough 44s, publish 6s. The pinned
+lane is still the long pole; the host lane improved vs the earlier 11m46s
+(run-to-run/cache variance).
+
+Attempt 2 (warm-cache rerun) was red: the pinned job failed at
+`Build Flatpak` because the warm run restored `serein/target/flatpak-build`
+(`build.py` refuses to reuse it), and the `Swatinem/rust-cache` step ran
+before the overlay apply, so the `rune-shell` workspace did not exist (the
+action logged a cwd error but continued). Fixed in `0731ebd` by moving
+rust-cache after the overlay/font commit and clearing `target/flatpak-build`
+before the Flatpak build. That run (`50505077991`) was canceled by the newer
+warnings run `50505531158` under the main concurrency group, so
+`50505531158` is the validation for both the workflow fix and the warning
+fixes.
+
+`60e8bd7` removes the warnings: four stale `profile.release.package` specs
+(`rune-taffy`, `zeno`, `blake3`, `rune-tiny-skia-path`), a duplicate
+`#[test]`, unused `reaction_row`/`bind_field` parameters, and dead
+`col_link`/`col_skeleton`, `skeleton_rows`, `EditState.original`, and
+`hide_ignored`.
+
+Daily Rune pin policy: use only the `anomalyco/opencode`
+`packages/desktop/Cargo.lock` pin (currently `9f48d24b43601ea3a2c1a6e107019176f3429b4e`
+on `dev`, same on `master`), not the latest Rune commit (`70b8b65`). A new
+dispatch/scheduled `rune-pin-update` workflow (03:00 UTC daily) reads that
+lockfile, compares the common `anomalyco/rune` rev with the overlay, and only
+on a change runs the full pinned checks (tests, release tarball, Flatpak) in
+CI. If green, it commits `rune-pin/<rev>` plus a report/state and opens
+a PR; if red, it fails without pushing or opening a PR. No auto-merge. The
+report includes the opencode commit/blob, old/new revs and crate count, Rune
+compare/commits, the opencode Cargo.lock diff from the previously recorded
+commit, the regenerated shell `Cargo.lock` diff, the overlay diff, and check
+results. The first bump (974a6c17 -> 9f48d24) has no prior opencode commit
+recorded, so its opencode diff notes that; later runs diff from the recorded
+commit. The main build cron remains disabled. All Cargo work stays in CI; the
+automation commits with a bot identity on the PR branch, and the owner
+reviews/adjusts/merges.

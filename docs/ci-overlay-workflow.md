@@ -55,3 +55,30 @@ Canonical source of truth for the Rune side is `rune-overlay/` in this repo.
 The overlay migration was green on both lanes plus walkthrough/publish.
 Subsequent slices are validated by their own runs; see the commit/PR history
 for the current green run rather than relying on a number in this doc.
+
+## Daily Rune pin updater
+
+`.github/workflows/rune-pin-update.yml` runs daily at 03:00 UTC (plus
+workflow_dispatch). It reads the pinned `anomalyco/rune` rev from
+`anomalyco/opencode`'s `packages/desktop/Cargo.lock` (default branch,
+unauthenticated public reads) and compares it with the rev pinned in
+`rune-overlay/tools/rune-shell/Cargo.toml` and `rune-spikes/Cargo.toml`.
+
+- If the rev is unchanged, the run does nothing.
+- If it changed, the workflow checks out Serein at `rune-overlay/base`,
+  applies the canonical overlay, rewrites both rev lines, regenerates the
+  shell `Cargo.lock` with `cargo update`, and runs the full pinned checks:
+  Rune shell tests, release tarball, and Flatpak.
+- Only if all checks pass does it commit the updated overlay files, the
+  updated `.github/rune-pin-state.json`, and a `.github/rune-pin-update.md`
+  report on `rune-pin/<rev>`, then open/update a PR. If any check is red,
+  the run fails and no PR is opened. There is no auto-merge; the owner
+  reviews and merges.
+- The report includes the opencode commit/blob, old/new revs and crate count,
+  the Rune compare/commits, the opencode Cargo.lock diff from the recorded
+  commit, the regenerated shell Cargo.lock diff, the overlay diff, and check
+  results. The first bump has no prior opencode commit, so its opencode diff
+  notes that.
+- The main build workflow's cron remains disabled; this is the only daily
+  cron. The updater commits with a bot identity on the PR branch; all Cargo
+  work stays in CI.
