@@ -1,4 +1,4 @@
-From 6a1cc3d8be57e1422c40ddca859c23f0cc63e01e Mon Sep 17 00:00:00 2001
+From b6216aa6c2329ed1c5d991f0efd72d2bf14011f9 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,18 +10,18 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 4168 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 4194 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
  tools/rune-shell/src/onboarding.rs      |  676 ++++
  tools/rune-shell/src/outgoing.rs        | 1302 +++++++
- tools/rune-shell/src/overlays.rs        |  935 +++++
+ tools/rune-shell/src/overlays.rs        |  941 +++++
  tools/rune-shell/src/pages.rs           | 1781 ++++++++++
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 +++++++
  tools/rune-shell/src/thread_create.rs   |  188 +
- 16 files changed, 14181 insertions(+)
+ 16 files changed, 14213 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..f00abc2f
+index 00000000..14d97e8e
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,4168 @@
+@@ -0,0 +1,4194 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -4658,6 +4658,32 @@ index 00000000..f00abc2f
 +            "friends page unmounted at once on branch swap"
 +        );
 +        assert!(has_key(&rt, "settings-modal"), "settings mounted whole");
++    }
++
++    #[test]
++    fn modals_mount_and_close_in_one_frame_without_fade() {
++        // Regression: modal layers used Rune's default 0.3s/0.24s enter/exit
++        // opacity fade, blanking text for the transition duration. Modals must
++        // appear and disappear in the frame the state changes (no settle needed).
++        let mut rt = run_at(1120.0, 760.0);
++        assert!(!has_key(&rt, "switcher-modal"), "switcher closed initially");
++        rt.state.switcher_open = true;
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(has_key(&rt, "switcher-modal"), "switcher mounted in the opening frame");
++        assert!(has_key(&rt, "switcher-dialog"), "switcher card mounted");
++        rt.state.switcher_open = false;
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "switcher-modal"), "switcher unmounted in the closing frame");
++        rt.state.new_message_open = true;
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(has_key(&rt, "new-message-modal"), "new message mounted in the opening frame");
++        rt.state.new_message_open = false;
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "new-message-modal"), "new message unmounted in the closing frame");
 +    }
 +
 +    #[test]
@@ -9533,10 +9559,10 @@ index 00000000..30535e92
 +}
 diff --git a/tools/rune-shell/src/overlays.rs b/tools/rune-shell/src/overlays.rs
 new file mode 100644
-index 00000000..df54e596
+index 00000000..82940264
 --- /dev/null
 +++ b/tools/rune-shell/src/overlays.rs
-@@ -0,0 +1,935 @@
+@@ -0,0 +1,941 @@
 +//! Overlays and dialogs beyond the always-mounted shell pages (composer/display
 +//! parity work): forward dialog, poll creator, composer pickers, interaction
 +//! modals, channel browser, quick switcher, archives and server settings.
@@ -9545,7 +9571,7 @@ index 00000000..df54e596
 +//! through client-core exactly like the main shell, and `App::drain` records
 +//! the resulting commands.
 +
-+use rune::{Color, El, ScrollSpec, TextEdit, TextStyle, Tx, col, el, row, text};
++use rune::{Color, El, ScrollSpec, TextEdit, TextStyle, Transition, Tx, col, el, row, text};
 +use crate::{App, body_text, chrome_icon, col_border, col_faint, col_input, col_muted, col_selected, col_sidebar, col_strong, hairline_h, muted_text};
 +
 +fn t(key: &str) -> String {
@@ -9555,6 +9581,10 @@ index 00000000..df54e596
 +
 +/// Modal scrim + centered card. The child is mounted last at the root so it
 +/// covers the shell; `modal_trap` keeps focus inside while it is open.
++///
++/// Modals mount/unmount in a single frame (`Transition::none()`): the default
++/// 0.3s/0.24s opacity fade left the text blank for the transition duration,
++/// which read as a hang on open/close (egui modals appear/disappear instantly).
 +pub fn modal_layer(key: &str, width: f32, content: El) -> El {
 +    col()
 +        .key(format!("{key}-scrim"))
@@ -9562,9 +9592,11 @@ index 00000000..df54e596
 +        .fill(Color::srgb(0x000000).alpha(0.55))
 +        .items_center()
 +        .justify_center()
++        .transition(Transition::none())
 +        .child(
 +            col()
 +                .key(key.to_owned())
++                .transition(Transition::none())
 +                .w(width)
 +                .max_w(width)
 +                .max_h(620.0)
