@@ -161,7 +161,7 @@ jobs:
         if: matrix.lane == 'pinned'
         uses: actions/cache@v4
         with:
-          path: serein/target/flatpak-cargo-target
+          path: ${{ github.workspace }}/serein/target/flatpak-cargo-target
           key: flatpak-cargo-target-v1-${{ runner.os }}-${{ hashFiles('serein/tools/rune-shell/Cargo.lock', 'serein/packaging/flatpak/cz.viceverse.serein.json', 'serein/rust-toolchain.toml') }}
           restore-keys: |
             flatpak-cargo-target-v1-${{ runner.os }}-
@@ -176,7 +176,7 @@ jobs:
         working-directory: serein
         run: |
           python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
-          time python3 packaging/flatpak/build.py --target-cache target/flatpak-cargo-target target/flatpak-build
+          time python3 packaging/flatpak/build.py --target-cache "${{ github.workspace }}/serein/target/flatpak-cargo-target" target/flatpak-build
 
       - name: Upload tarball artifact
         uses: actions/upload-artifact@v7.0.1

@@ -50,6 +50,7 @@ def restore_target_cache(cache_path: Path, source_target: Path) -> None:
     them as newer than the freshly copied sources and can reuse unchanged
     artifacts while rebuilding crates whose inputs changed (e.g. a Rune bump).
     """
+    print(f"flatpak target cache: restore {cache_path} -> {source_target} (cache exists={cache_path.exists()})", flush=True)
     if not cache_path.exists():
         return
     shutil.copytree(cache_path, source_target, dirs_exist_ok=True, copy_function=shutil.copy)
@@ -57,6 +58,7 @@ def restore_target_cache(cache_path: Path, source_target: Path) -> None:
 
 def save_target_cache(source_target: Path, cache_path: Path) -> None:
     """Move a built in-sandbox cargo target dir to the cache path."""
+    print(f"flatpak target cache: save {source_target} -> {cache_path} (source exists={source_target.exists()})", flush=True)
     if not source_target.exists():
         return
     if cache_path.exists():
