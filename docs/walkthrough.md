@@ -27,6 +27,7 @@ The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shel
 | `server-invite` | Create-invite picker, eligible channel, friend statuses, and link actions. |
 | `server-invite-settings` | Invite expiry/uses/temporary settings. |
 | `thread-create` | Create-thread modal with starter-name prefill and create/cancel actions. |
+| `new-message` | New Message picker: friend search, selection, 1:1 vs group create, and group recipient add. |
 | `onboarding` | Rules-screening/onboarding modal over the client-core flow. |
 | `menu` | Message context menu. |
 | `spoiler` | Spoiler message state. |

@@ -1213,3 +1213,21 @@ fallback was not compiled in. Added `cpu-boot` to the shell's Rune features and
 set `RUNE_CPU_FIRST=only` in the capture script. Patch `0007` was regenerated
 with `tooling` (and the existing wasmi 2.0.4 family pin). The next run should
 validate the capture path; canary remains green on both lanes.
+
+### J35 — 2026-12-19: New Message / group-recipient picker + MD-only walkthrough
+
+Added `tools/rune-shell/src/new_message.rs` and header/scene wiring: friend
+search (16 visible), selection, 1:1 `OpenDm`, multi-person `CreateGroup`, and
+single-recipient `AddRecipient` for an existing group DM, with full-group,
+pending, readiness, empty/no-results, and generation-mismatch states. The
+picker closes on a successful command and surfaces `core.status` on rejection;
+commands are drained by `App::drain` as with the other shells. Added a
+`new-message` scene and mount test, folded into patch `0005`.
+
+The walkthrough bundle is now MD-only: `render-walkthrough.py` writes
+`walkthrough.md` with the still plus an embedded `<video>` and a download
+fallback, and `check-walkthrough.py` requires the MD embed and drops the HTML
+gallery. `tools/walkthrough-scenes.txt` and the index include `new-message`.
+The previous CPU/GPU capture failure was fixed with `cpu-boot` and
+`RUNE_CPU_FIRST=only`; run `50436318857` is green on both lanes with the
+MD-only bundle before this picker.

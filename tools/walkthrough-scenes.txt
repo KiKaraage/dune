@@ -8,6 +8,7 @@ server-leave
 server-invite
 server-invite-settings
 thread-create
+new-message
 onboarding
 menu
 spoiler
