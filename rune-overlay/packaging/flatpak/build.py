@@ -141,7 +141,10 @@ def main():
                         "repo", "Serein-linux.flatpak", "cz.viceverse.serein"], cwd=destination, check=True)
         (destination / "serein.flatpakref").write_text(generate_flatpakref(args.repo_url))
         if args.target_cache is not None:
-            save_target_cache(destination / "source/tools/rune-shell/target", args.target_cache)
+            # flatpak-builder can clean the in-sandbox target after the build,
+            # so persist the host target built by the tarball step; restore()
+            # copies it into the in-sandbox source target before the build.
+            save_target_cache(ROOT / "tools/rune-shell/target", args.target_cache)
 
 
 if __name__ == "__main__":
