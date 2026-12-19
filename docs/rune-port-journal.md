@@ -1231,3 +1231,12 @@ gallery. `tools/walkthrough-scenes.txt` and the index include `new-message`.
 The previous CPU/GPU capture failure was fixed with `cpu-boot` and
 `RUNE_CPU_FIRST=only`; run `50436318857` is green on both lanes with the
 MD-only bundle before this picker.
+
+### J36 — 2026-12-19: publish the walkthrough snapshot to `walkthrough-latest`
+
+Added a `publish-walkthrough` job after `walkthrough`. On success it downloads
+the `rune-walkthrough` artifact and force-updates an orphan
+`walkthrough-latest` branch with `walkthrough/latest/` containing the MD,
+PNGs, MP4s, logs, and manifest. The branch is a rolling latest snapshot, not a
+per-run history archive; CI artifacts remain the per-run retention. The
+checked-in `docs/walkthrough.md` points readers at the branch.

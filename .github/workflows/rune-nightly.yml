@@ -231,6 +231,37 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+  publish-walkthrough:
+    needs: walkthrough
+    if: success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download walkthrough bundle
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: rune-walkthrough
+          path: walkthrough-bundle
+
+      - name: Publish latest walkthrough snapshot
+        run: |
+          set -eu
+          git config user.name "rune-nightly[bot]"
+          git config user.email "rune-nightly@localhost"
+          git switch --orphan walkthrough-latest
+          git rm -rf .
+          mkdir -p walkthrough/latest
+          cp -a walkthrough-bundle/. walkthrough/latest/
+          git add walkthrough/latest
+          git commit -m "chore: publish walkthrough ${GITHUB_RUN_ID}"
+          git push --force origin walkthrough-latest
+
   lockfile-patch:
     if: github.event_name == 'workflow_dispatch' && inputs.regenerate_lockfile
     runs-on: ubuntu-latest

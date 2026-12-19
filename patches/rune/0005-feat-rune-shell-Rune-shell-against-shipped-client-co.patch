@@ -1,4 +1,4 @@
-From 84a66e2d26d69276deb3565ff0d1005b1cc79fd5 Mon Sep 17 00:00:00 2001
+From f629d4b18dd97b0a3a924451103f5456a614883c Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,7 +10,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 3811 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 3795 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  337 ++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 ++++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 13813 insertions(+)
+ 16 files changed, 13797 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..75988012
+index 00000000..79f2cc16
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,3811 @@
+@@ -0,0 +1,3795 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -1910,22 +1910,6 @@ index 00000000..75988012
 +        self.thread_name_edit = TextEdit::new(suggested.chars().take(100).collect::<String>());
 +        self.menu_for = None;
 +        self.core.revision += 1;
-+    }
-+
-+    fn open_new_message(&mut self, group: Option<model::Id>) {
-+        new_message::open_new_message(self, group);
-+    }
-+
-+    fn close_new_message(&mut self) {
-+        new_message::close_new_message(self);
-+    }
-+
-+    fn toggle_new_message_selection(&mut self, user: model::Id) {
-+        new_message::toggle_new_message_selection(self, user);
-+    }
-+
-+    fn submit_new_message(&mut self) {
-+        new_message::submit_new_message(self);
 +    }
 +
 +    fn close_thread_create(&mut self) {
@@ -6847,7 +6831,7 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/new_message.rs b/tools/rune-shell/src/new_message.rs
 new file mode 100644
-index 00000000..ce2c3f63
+index 00000000..f677ec21
 --- /dev/null
 +++ b/tools/rune-shell/src/new_message.rs
 @@ -0,0 +1,337 @@
@@ -6969,7 +6953,7 @@ index 00000000..ce2c3f63
 +        }
 +    }
 +    matches.sort_by(|(left, left_id), (right, right_id)| {
-+        left.cmp(right).then_with(|| left_id.0.cmp(&right_id.0))
++        left.cmp(right).then_with(|| left_id.id.0.cmp(&right_id.id.0))
 +    });
 +    matches.truncate(FRIENDS);
 +
