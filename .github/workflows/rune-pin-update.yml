@@ -235,7 +235,7 @@ jobs:
           # rev-bumped shell files must be staged in the Sereen checkout before
           # the Flatpak build. The nightly commits this state; the updater
           # only needs it staged for the build (the PR copies it back later).
-          git -C serein add -A
+          git -C "$GITHUB_WORKSPACE/serein" add -A
 
       # Swatinem/rust-cache: after the overlay/fonts/rev update so both
       # workspaces exist (the action errors on a missing workspace path).
