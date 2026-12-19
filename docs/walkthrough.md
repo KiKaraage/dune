@@ -5,12 +5,11 @@ This page is the curated index for the headless visual captures of the Rune shel
 The nightly workflow runs a `walkthrough` job after the pinned build. It downloads `serein-rune-pinned-tarball`, extracts the `serein` binary, captures every scene in `tools/walkthrough-scenes.txt`, validates the bundle, and uploads the `rune-walkthrough` artifact. That artifact contains:
 
 - `walkthrough.md` — the generated per-scene index with still and clip links.
-- `walkthrough.html` — a playable gallery with video elements.
 - `channels.png` / `channels.mp4` and one pair per scene.
 - `manifest.json` — scene order, capture flags, source commit, run ID, binary hash, and per-file SHA-256/size.
 - `*.log` — capture output for debugging a failed scene.
 
-Download the artifact from the latest successful `rune-nightly` run and open `walkthrough.html` (or `walkthrough.md`) locally. The artifact is the source of truth for a run; the checked-in page is the durable index and reproduction guide.
+Download the artifact from the latest successful `rune-nightly` run and open `walkthrough.md` locally; it contains the stills and embedded clips. The artifact is the source of truth for a run; the checked-in page is the durable index and reproduction guide.
 
 ## Scene list
 
@@ -57,7 +56,7 @@ bash tools/capture-walkthrough.sh /tmp/dune-walkthrough-out /tmp/dune-walkthroug
 python3 tools/check-walkthrough.py /tmp/dune-walkthrough-out
 ```
 
-The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--list-scenes`, captures a still and a 60-frame clip per scene with `RUNE_CPU_FIRST=only` (the runner has no GPU adapter), and writes `manifest.json`, `walkthrough.md`, and `walkthrough.html`. Set `WALKTHROUGH_SIZE`, `WALKTHROUGH_SCALE`, `WALKTHROUGH_THEME`, `WALKTHROUGH_FPS`, or `WALKTHROUGH_FRAMES` to change the capture contract.
+The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--list-scenes`, captures a still and a 60-frame clip per scene with `RUNE_CPU_FIRST=only` (the runner has no GPU adapter), and writes `manifest.json` and the `walkthrough.md` walkthrough itself (stills plus embedded video). Set `WALKTHROUGH_SIZE`, `WALKTHROUGH_SCALE`, `WALKTHROUGH_THEME`, `WALKTHROUGH_FPS`, or `WALKTHROUGH_FRAMES` to change the capture contract.
 
 ## Next additions
 

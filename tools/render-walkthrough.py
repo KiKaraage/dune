@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render walkthrough.md and walkthrough.html from manifest.json."""
+"""Render walkthrough.md from manifest.json (the walkthrough itself)."""
 from __future__ import annotations
 
 import argparse
@@ -59,9 +59,10 @@ def main() -> int:
         f"Viewport: `{manifest['capture']['size']}` at scale "
         f"{manifest['capture']['scale']}, theme `{manifest['capture']['theme']}`.",
         "",
-        "Each section has a still and a short clip. The media files live beside",
-        "this page in the same artifact bundle; download the artifact and open",
-        "`walkthrough.html` for the playable gallery.",
+        "Each section has a still and an embedded short clip. The media files",
+        "live beside this page in the same artifact bundle; download the artifact",
+        "and open this Markdown file locally or in a viewer that renders raw HTML",
+        "video tags. The download link is a fallback for viewers that block video.",
         "",
         "## Index",
         "",
@@ -77,52 +78,16 @@ def main() -> int:
                 "",
                 f"![{scene}]({entry['png']})",
                 "",
+                f'<video controls preload="none" src="{entry["mp4"]}" '
+                f'aria-label="{scene} clip"></video>',
+                "",
                 f"[Download the {clip_seconds:.0f}s clip]({entry['mp4']})",
                 "",
             ]
         )
     (out / "walkthrough.md").write_text("\n".join(md))
 
-    html = [
-        "<!doctype html>",
-        '<html lang="en">',
-        "<head>",
-        '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        "<title>Serein Rune shell walkthrough</title>",
-        "<style>",
-        "body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;background:#18181b;color:#e4e4e7}",
-        "main{max-width:1100px;margin:0 auto;padding:32px 20px 64px}",
-        "h1{margin:0 0 8px;font-size:28px}",
-        "h2{margin:40px 0 12px;font-size:22px;scroll-margin-top:16px}",
-        "p,.meta{color:#a1a1aa;margin:0 0 12px;line-height:1.5}",
-        "img,video{width:100%;height:auto;display:block;border-radius:10px;background:#0b0b0d}",
-        "video{margin:12px 0 24px;background:#0b0b0d}",
-        "a{color:#7cb3ff}",
-        ".meta{font-size:14px;color:#71717a}",
-        "</style>",
-        "</head>",
-        "<body><main>",
-        "<h1>Serein Rune shell walkthrough</h1>",
-        f"<p class=\"meta\">Commit <code>{manifest['source_commit']}</code> · run "
-        f"<code>{manifest['run_id']}</code> · {len(scenes)} scenes</p>",
-    ]
-    for entry in scenes:
-        scene = entry["scene"]
-        video = (
-            f"<video controls preload=\"none\" src=\"{entry['mp4']}\" "
-            f"aria-label=\"{scene} clip\"></video>"
-        )
-        html.extend(
-            [
-                f"<h2 id=\"{scene}\">{scene}</h2>",
-                f"<img src=\"{entry['png']}\" alt=\"{scene}\">",
-                video,
-            ]
-        )
-    html.extend(["</main>", "</body>", "</html>", ""])
-    (out / "walkthrough.html").write_text("\n".join(html))
-    print(f"wrote {out / 'walkthrough.md'} and {out / 'walkthrough.html'}")
+    print(f"wrote {out / 'walkthrough.md'}")
     return 0
 
 

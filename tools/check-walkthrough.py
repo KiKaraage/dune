@@ -84,12 +84,17 @@ def main() -> int:
             elif not streams[0].get("duration") or float(streams[0]["duration"]) <= 0:
                 errors.append(f"{entry['scene']}: MP4 has no positive duration")
 
-    for name in ("walkthrough.md", "walkthrough.html"):
-        path = out / name
-        if not path.is_file():
-            errors.append(f"missing {name}")
-        elif not path.read_text().strip():
-            errors.append(f"empty {name}")
+    md = out / "walkthrough.md"
+    if not md.is_file():
+        errors.append("missing walkthrough.md")
+    else:
+        text = md.read_text()
+        if not text.strip():
+            errors.append("empty walkthrough.md")
+        for entry in manifest["scenes"]:
+            if f"<video" not in text or entry["mp4"] not in text:
+                errors.append(f"walkthrough.md is missing video/embed for {entry['scene']}")
+                break
 
     if errors:
         print("walkthrough check failed:", file=sys.stderr)

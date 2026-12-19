@@ -1203,7 +1203,7 @@ lockfile and is superseded.
 Added a `walkthrough` job to `rune-nightly.yml` that downloads the pinned
 tarball, extracts `serein`, and captures `tools/walkthrough-scenes.txt` with
 Rune's headless engine (`--scene`, `--snap`, `--video`) into a bundle with
-`walkthrough.md`, `walkthrough.html`, `manifest.json`, per-file hashes, and
+`walkthrough.md` (stills plus embedded video), `manifest.json`, per-file hashes, and
 logs. The bundle is checked by `tools/check-walkthrough.py` (scene order,
 PNG dimensions, hashes, MP4 video stream) and uploaded as `rune-walkthrough`.
 
