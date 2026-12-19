@@ -98,21 +98,6 @@ jobs:
         with:
           toolchain: 1.100.1
 
-      # Swatinem/rust-cache, same action Serein's ci.yml uses. The Rune shell
-      # is its OWN workspace (tools/rune-shell has its own [workspace]), so it
-      # gets its own workspaces entry and target dir; the cache key is distinct
-      # per lane. main is the canonical branch, so save-if now actually saves
-      # on the branch the workflow runs on (it did not when the workflow lived
-      # on the feature branch).
-      - uses: Swatinem/rust-cache@v2.9.2
-        with:
-          workspaces: |
-            serein -> target
-            serein/tools/rune-shell -> target
-          key: rune-${{ matrix.lane }}
-          cache-on-failure: true
-          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-
       - name: Apply Rune overlay
         run: bash patch-home/tools/apply-rune-overlay.sh serein patch-home/rune-overlay
 
@@ -127,6 +112,22 @@ jobs:
             -c user.name="rune-nightly[bot]" \
             -c user.email="rune-nightly@localhost" \
             commit -m "chore(rune): apply Rune overlay and static fonts"
+
+      # Swatinem/rust-cache, same action Serein's ci.yml uses. The Rune shell
+      # is its OWN workspace (tools/rune-shell has its own [workspace]), so it
+      # gets its own workspaces entry and target dir; the cache key is distinct
+      # per lane. This runs after the overlay/fonts so both workspaces exist
+      # (the action errors if a workspace path is missing). main is the
+      # canonical branch, so save-if now actually saves on the branch the
+      # workflow runs on.
+      - uses: Swatinem/rust-cache@v2.9.2
+        with:
+          workspaces: |
+            serein -> target
+            serein/tools/rune-shell -> target
+          key: rune-${{ matrix.lane }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
       - name: Rune shell tests
         working-directory: serein/tools/rune-shell
@@ -155,6 +156,11 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           time flatpak install --user --noninteractive --no-related flathub \
             org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
+
+      - name: Clear stale Flatpak build dir
+        if: matrix.lane == 'pinned'
+        working-directory: serein
+        run: rm -rf target/flatpak-build
 
       - name: Build Flatpak (x64, pinned lane only — canary stops at tests+tarball)
         if: matrix.lane == 'pinned'
