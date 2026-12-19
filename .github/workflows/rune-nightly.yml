@@ -157,14 +157,27 @@ jobs:
           time flatpak install --user --noninteractive --no-related flathub \
             org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
 
+      - name: Compute Flatpak cargo target cache key
+        if: matrix.lane == 'pinned'
+        id: flatpak-cache-key
+        working-directory: serein
+        # The cache holds the in-sandbox target built by the Flatpak SDK
+        # toolchain (tools/rune-shell/target/rune-shell). Key it on the sereef
+        # source inputs, including the overlay-applied shell lock, manifest,
+        # toolchain and every tracked build source, so a build-affecting change
+        # misses instead of restoring stale artifacts.
+        run: |
+          source_hash=$(git ls-files -s . | sha256sum | cut -c1-16)
+          echo "key=flatpak-cargo-target-v1-Linux-${source_hash}" >> "$GITHUB_OUTPUT"
+
       - name: Cache Flatpak cargo target
         if: matrix.lane == 'pinned'
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/serein/target/flatpak-cargo-target
-          key: flatpak-cargo-target-v1-${{ runner.os }}-${{ hashFiles('serein/tools/rune-shell/Cargo.lock', 'serein/packaging/flatpak/cz.viceverse.serein.json', 'serein/rust-toolchain.toml') }}
+          key: ${{ steps.flatpak-cache-key.outputs.key }}
           restore-keys: |
-            flatpak-cargo-target-v1-${{ runner.os }}-
+            flatpak-cargo-target-v1-Linux-
 
       - name: Clear stale Flatpak build dir
         if: matrix.lane == 'pinned'

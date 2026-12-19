@@ -116,7 +116,8 @@ def prepare(destination, target_cache=None):
         stream.write(shell_config + "\n")
     (destination / "cz.viceverse.serein.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if target_cache is not None:
-        restore_target_cache(Path(target_cache), source / "tools/rune-shell/target")
+        # The manifest builds the shell with --target-dir target/rune-shell.
+        restore_target_cache(Path(target_cache), source / "tools/rune-shell/target/rune-shell")
 
 
 def main():
@@ -141,10 +142,12 @@ def main():
                         "repo", "Serein-linux.flatpak", "cz.viceverse.serein"], cwd=destination, check=True)
         (destination / "serein.flatpakref").write_text(generate_flatpakref(args.repo_url))
         if args.target_cache is not None:
-            # flatpak-builder can clean the in-sandbox target after the build,
-            # so persist the host target built by the tarball step; restore()
-            # copies it into the in-sandbox source target before the build.
-            save_target_cache(ROOT / "tools/rune-shell/target", args.target_cache)
+            # The manifest builds the shell with --target-dir target/rune-shell,
+            # so the in-sandbox target is tools/rune-shell/target/rune-shell.
+            # Persist that (built with the Flatpak SDK toolchain) rather than
+            # the host tarball target, whose toolchain/flags differ and would
+            # not be reused.
+            save_target_cache(destination / "source/tools/rune-shell/target/rune-shell", args.target_cache)
 
 
 if __name__ == "__main__":
