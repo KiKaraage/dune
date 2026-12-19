@@ -1,4 +1,4 @@
-From d503020c4e28525ce65cff5cba16baed484ca38d Mon Sep 17 00:00:00 2001
+From 6a1cc3d8be57e1422c40ddca859c23f0cc63e01e Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,7 +10,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 4141 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 4168 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 +++++++
  tools/rune-shell/src/thread_create.rs   |  188 +
- 16 files changed, 14154 insertions(+)
+ 16 files changed, 14181 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..1b77eadf
+index 00000000..f00abc2f
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,4141 @@
+@@ -0,0 +1,4168 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -3137,7 +3137,7 @@ index 00000000..1b77eadf
 +fn channel_list(s: &App) -> El {
 +    let selected = s.core.selected;
 +    let guild = s.core.guilds.first();
-+    let mut list = col().key("sidebar").h_full().fill(col_input());
++    let mut list = col().key("sidebar").h_full().fill(col_input()).instant_changes();
 +    if s.home {
 +        list = list.child(
 +            el()
@@ -3711,7 +3711,8 @@ index 00000000..1b77eadf
 +            .key("conversation")
 +            .grow(1.0)
 +            .min_w(0.0)
-+            .fill(col_main());
++            .fill(col_main())
++            .instant_changes();
 +        if with_header {
 +            body = body.child(channel_header(s));
 +        }
@@ -3799,7 +3800,7 @@ index 00000000..1b77eadf
 +        .child(emoji)
 +        .child(send);
 +    let composer = composer_col.child(composer_input_row);
-+    let mut body = col().key("conversation").grow(1.0).min_w(0.0).fill(col_main());
++    let mut body = col().key("conversation").grow(1.0).min_w(0.0).fill(col_main()).instant_changes();
 +    if with_header {
 +        body = body.child(channel_header(s));
 +    }
@@ -4203,7 +4204,7 @@ index 00000000..1b77eadf
 +        .h_full()
 +        .fill(col_main())
 +        .child(title_bar(s, cx))
-+        .child(el().key("window-body").grow(1.0).min_h(0.0).w_full().child(root))
++        .child(el().key("window-body").grow(1.0).min_h(0.0).w_full().instant_changes().child(root))
 +}
 +
 +fn view(s: &App, cx: &mut Cx<App>) -> El {
@@ -4321,7 +4322,7 @@ index 00000000..1b77eadf
 +        _ if is_voice_sel => pages::voice_detail_page(s, false),
 +        _ => conversation_inner(s, cx, false),
 +    };
-+    let mut body_row = row().key("main-body").w_full().grow(1.0).min_h(0.0);
++    let mut body_row = row().key("main-body").w_full().grow(1.0).min_h(0.0).instant_changes();
 +    body_row = body_row.child(center);
 +    if s.search_pane_open {
 +        body_row = body_row.child(pages::search_pane(s));
@@ -4631,6 +4632,32 @@ index 00000000..1b77eadf
 +            assert!(has_key(&rt, &format!("settings-nav-{id}")), "nav entry {id}");
 +        }
 +        assert_eq!(pages::SETTINGS_PAGES.len(), 16, "egui Page::ALL parity count");
++    }
++
++    #[test]
++    fn navigation_switches_unmount_at_once_without_exit_fade() {
++        let mut rt = run_at(1120.0, 760.0);
++        assert!(has_key(&rt, "conversation"), "chat mounted");
++        // Page swap (chat -> Friends) inside the persistent main-body row:
++        // the old subtree must be gone after one frame, not lingering
++        // through an exit transition (which read as blank text).
++        rt.state.apply_scene("friends");
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(
++            rt.elements().iter().all(|e| e.key.as_deref() != Some("conversation")),
++            "old conversation unmounted at once"
++        );
++        assert!(has_key(&rt, "friends-page"), "friends page mounted whole");
++        // Branch swap (shell -> settings modal) inside window-body.
++        rt.state.apply_scene("settings");
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(
++            rt.elements().iter().all(|e| e.key.as_deref() != Some("friends-page")),
++            "friends page unmounted at once on branch swap"
++        );
++        assert!(has_key(&rt, "settings-modal"), "settings mounted whole");
 +    }
 +
 +    #[test]
