@@ -1,12 +1,12 @@
 rune: duplicate sibling key "settings-group" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/appearance-page": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "settings-group#dupN"
 rune: duplicate sibling key "card-divider" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/appearance-page/settings-group/settings-card/#0": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "card-divider#dupN"
-rune: 1 frames at 60 fps, gpu init 0.2 ms, first frame 11.76 ms, frame cpu mean 11.755 ms p50 11.755 p95 11.755 max 11.755, 631 instances
-rune: frame cpu p99 11.755 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 18.13 ms, frame cpu mean 18.129 ms p50 18.129 p95 18.129 max 18.129, 631 instances
+rune: frame cpu p99 18.129 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
 rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 196, glyphs 563
 rune: duplicate sibling key "settings-group" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/appearance-page": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "settings-group#dupN"
 rune: duplicate sibling key "card-divider" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/appearance-page/settings-group/settings-card/#0": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "card-divider#dupN"
 rune: wrote walkout/settings.mp4 (60 frames at 30 fps)
-rune: 60 frames in 0.29 s wall (209.0 frames/s)
-rune: 60 frames at 30 fps, gpu init 0.2 ms, first frame 11.26 ms, frame cpu mean 1.478 ms p50 1.260 p95 2.777 max 11.258, 631 instances
-rune: frame cpu p99 3.020 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
-rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 1.253 p95 2.581 ms), layout nodes 196, glyphs 563
+rune: 60 frames in 0.49 s wall (121.7 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 17.67 ms, frame cpu mean 2.945 ms p50 3.022 p95 4.992 max 17.668, 631 instances
+rune: frame cpu p99 7.221 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 3.020 p95 4.525 ms), layout nodes 196, glyphs 563
