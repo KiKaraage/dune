@@ -1,5 +1,18 @@
 """Prepare locked offline sources and build an unsigned Flatpak bundle on Linux."""
 
+# Flatpak Vulkan/resize fix (reported Chromebook/crosvm Intel + Virtio-GPU
+# setup). The runtime Mesa/Vulkan loader probes and can initialize the AMD
+# radv/radeon ICD (`vdrm_device_connect` / `amdgpu` failures) even though
+# Rune reports the Intel Virtio GPU, which stalls window resize. The manifest
+# pins the confirmed Intel ICD by default via
+# VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json. This is
+# deliberately Intel-only for the reported hardware: override per user with
+#   flatpak override --user --env=VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/<your>.json cz.viceverse.serein
+#   flatpak override --user --unset-env VK_ICD_FILENAMES cz.viceverse.serein
+# or use the tarball/native build (unchanged). The in-app Renderer setting
+# (applied at next launch) selects Rune's CPU-first/GPU path; CPU mode uses
+# Rune's CpuPainter. See docs/screen-slices.md.
+
 import argparse
 import json
 from pathlib import Path

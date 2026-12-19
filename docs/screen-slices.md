@@ -143,6 +143,19 @@ Ported and wired:
   uses id-0 for new tags; integrations are webhooks-only (no app editor or
   follows); no full egui parity.
 
+**Flatpak Vulkan/resize fix (Slice A).** The reported Flatpak resize hang on
+the Chromebook/crosvm Intel + Virtio-GPU setup correlates with the runtime
+Mesa/Vulkan loader probing and initializing the AMD radv/radeon ICD
+(`vdrm_device_connect` / `amdgpu` failures) even though Rune reports the Intel
+Virtio GPU. The Flatpak manifest now pins the confirmed Intel ICD by default:
+`VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json`. The
+tarball/native build is unchanged. This default is intentionally Intel-only
+for the reported hardware; override per user with
+`flatpak override --user --env=VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/<your>.json cz.viceverse.serein`
+(or `--unset-env VK_ICD_FILENAMES` to fall back to the runtime defaults) or use
+the tarball. The in-app Renderer setting (applied at next launch) selects
+Rune's CPU-first/GPU path; CPU mode uses Rune's CpuPainter.
+
 Prototype or absent (do not treat the egui checklist as ported):
 
 - Contact editor, member moderation (timeout/kick/ban), server admin
