@@ -4,11 +4,10 @@
 # scheduled workflows from the default branch, and cache save-if is armed on
 # that branch; workflow_dispatch works from a feature branch.
 #
-# Pinned lane checks out upstream Serein at patches/rune/BASE; canary lane
-# tracks latest upstream/main. Applies the maintained patch series with git am,
-# runs the Rune shell tests, and builds x64-only artifacts: tarball (both
-# lanes) and Flatpak (pinned lane). A manual CI-only job can regenerate the
-# standalone shell lockfile patch and upload it as an artifact.
+# Pinned lane checks out upstream Serein at rune-overlay/base; canary lane
+# tracks latest upstream/main. Applies the canonical Rune overlay with a
+# base-hash drift check, runs the Rune shell tests, and builds x64-only
+# artifacts: tarball (both lanes) and Flatpak (pinned lane).
 name: rune-nightly
 
 on:
@@ -23,13 +22,9 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: 'Override upstream Serein SHA/ref for the pinned lane (blank = patches/rune/BASE)'
+        description: 'Override upstream Serein SHA/ref for the pinned lane (blank = rune-overlay/base)'
         required: false
         default: ''
-      regenerate_lockfile:
-        description: 'Run the CI-only Cargo lockfile regeneration job and upload the 0007 patch artifact'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -45,9 +40,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Pinned lane: proves the series as-pinned applies and builds.
+          # Pinned lane: proves the overlay as-pinned applies and builds.
           - lane: pinned
-            upstream_ref: ''  # resolved from patches/rune/BASE or dispatch input
+            upstream_ref: ''  # resolved from rune-overlay/base or dispatch input
           # Canary lane: proves today's upstream/main hasn't drifted past us.
           - lane: latest
             upstream_ref: main
@@ -71,7 +66,7 @@ jobs:
             if [ -n "$INPUT_BASE" ]; then
               ref=$INPUT_BASE
             else
-              ref=$(tr -d '[:space:]' < patches/rune/BASE)
+              ref=$(tr -d '[:space:]' < rune-overlay/base)
             fi
           else
             ref=$MATRIX_REF
@@ -115,8 +110,8 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
-      - name: Apply Rune patch series
-        run: bash patch-home/tools/apply-rune-patches.sh serein patch-home/patches/rune
+      - name: Apply Rune overlay
+        run: bash patch-home/tools/apply-rune-overlay.sh serein patch-home/rune-overlay
 
       - name: Overlay static font assets
         working-directory: serein
@@ -124,11 +119,11 @@ jobs:
           set -eu
           mkdir -p assets/fonts
           cp -a "$GITHUB_WORKSPACE/patch-home/assets/fonts/." assets/fonts/
-          git add assets/fonts
+          git add -A
           git diff --cached --quiet || git \
             -c user.name="rune-nightly[bot]" \
             -c user.email="rune-nightly@localhost" \
-            commit -m "chore(rune): add static font assets"
+            commit -m "chore(rune): apply Rune overlay and static fonts"
 
       - name: Rune shell tests
         working-directory: serein/tools/rune-shell
@@ -260,33 +255,3 @@ jobs:
           git commit -m "chore: publish walkthrough ${GITHUB_RUN_ID}"
           git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin HEAD:walkthrough-latest
-
-  lockfile-patch:
-    if: github.event_name == 'workflow_dispatch' && inputs.regenerate_lockfile
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: 1.100.1
-
-      - name: Regenerate shell lockfile patch in CI
-        run: |
-          set -eu
-          base=$(cat patches/rune/BASE)
-          bash tools/refresh-rune-patches.sh \
-            --ci-regenerate-lockfile \
-            --out "$GITHUB_WORKSPACE/ci-artifacts" \
-            "$base"
-
-      - name: Upload regenerated lockfile patch
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: rune-lockfile-patch
-          path: ci-artifacts/0007-*.patch
-          if-no-files-found: error
-          retention-days: 14

@@ -1,0 +1,45 @@
+[package]
+name = "rune-spikes"
+version = "0.0.1"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "composer_pills"
+path = "src/bin/composer_pills.rs"
+
+[[bin]]
+name = "timeline_virtual"
+path = "src/bin/timeline_virtual.rs"
+
+[[bin]]
+name = "narrow_mode"
+path = "src/bin/narrow_mode.rs"
+
+[[bin]]
+name = "inline_images"
+path = "src/bin/inline_images.rs"
+
+[[bin]]
+name = "discord_markdown"
+path = "src/bin/discord_markdown.rs"
+
+[[bin]]
+name = "hover_toolbar"
+path = "src/bin/hover_toolbar.rs"
+
+[[bin]]
+name = "login_coexistence"
+path = "src/bin/login_coexistence.rs"
+
+# Spikes run against anomalyco/opencode's exact Rune pin (journal J26:
+# 974a6c17c2a99c0d04e817ebe3fb7d29394bd37b on dev; docs/rune-ui-rfc.md §3,
+# §11). Bump with the shell in the same commit, at milestone boundaries.
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
+rune-edit = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", features = ["markdown"] }
+
+[workspace]
+

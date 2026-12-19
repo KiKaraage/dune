@@ -1,24 +1,25 @@
 #!/bin/sh
-# Refresh the maintained Serein x Rune patch series against a new upstream base.
+# Refresh the archived Serein x Rune patch series against a new upstream base.
+#
+# ARCHIVAL: CI no longer applies patches or regenerates the lockfile patch; the
+# canonical Rune side is the rune-overlay/ file overlay. This helper is kept
+# for provenance/history and defaults to patches/archive/rune.
 #
 # Usage:
 #   tools/refresh-rune-patches.sh [--upstream-repo URL] <new-base-ref>
 #   tools/refresh-rune-patches.sh --ci-regenerate-lockfile [--upstream-repo URL] \
 #       <base-ref> [--out DIR]
 #
-# Default mode is text/git only: clone upstream, git am --3way the current
+# Default mode is text/git only: clone upstream, git am --3way the archived
 # series, and regenerate patches 0001..0006 with git format-patch --binary.
-# Patch 0007 (the shell lockfile) is preserved verbatim until CI regenerates
-# it. The script fails closed on rejects and does not modify patches/rune.
-#
-# --ci-regenerate-lockfile runs Cargo and is therefore refused outside GitHub
-# Actions. That mode applies patches 0001..0006, regenerates the standalone
-# workspace lockfile, commits it as patch 0007, and writes the patch to --out
-# for actions/upload-artifact. Never run that mode locally.
+# Patch 0007 (the shell lockfile) is preserved verbatim. The script fails
+# closed on rejects and does not modify the archive. The --ci-regenerate-lockfile
+# mode runs Cargo and is therefore refused outside GitHub Actions; it is only
+# useful for recreating the historical patch and is not used by CI.
 set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-patch_dir="$root/patches/rune"
+patch_dir="$root/patches/archive/rune"
 upstream_repo=${UPSTREAM_REPO_URL:-https://github.com/ViceVerse-cz/Serein.git}
 mode=refresh
 out_dir=
@@ -208,8 +209,8 @@ if [ "$#" -ne 7 ]; then
 	exit 1
 fi
 
-stage="$root/patches/rune.refresh.$$"
-old="$root/patches/rune.old.$$"
+stage="$root/patches/archive/rune.refresh.$$"
+old="$root/patches/archive/rune.old.$$"
 rm -rf "$stage" "$old"
 mkdir -p "$stage"
 cp "$out"/*.patch "$stage"/
@@ -219,5 +220,5 @@ printf '%s\n' "$base" > "$stage/BASE"
 mv "$patch_dir" "$old"
 mv "$stage" "$patch_dir"
 rm -rf "$old"
-printf 'refreshed patches/rune against %s; 0007 preserved verbatim\n' "$base"
-printf 'next: regenerate the lockfile patch in CI (workflow_dispatch input regenerate_lockfile=true)\n'
+printf 'refreshed patches/archive/rune against %s; 0007 preserved verbatim\n' "$base"
+printf 'next: the overlay workflow is canonical; this archival refresh is not used by CI\n'

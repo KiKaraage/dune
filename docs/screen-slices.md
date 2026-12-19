@@ -59,7 +59,7 @@ list. Work these milestones in order, one commit plus one CI loop each.
 
 | Milestone | Slice(s) | Why it is next | Status |
 | --- | --- | --- | --- |
-| M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Largest audit gap and channel-scoped (distinct from the already ported server settings); the shell's channel menu is only copy-link/archive/mute/close | next |
+| M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Was the largest audit gap and channel-scoped (distinct from the already ported server settings); the shell's channel menu is only copy-link/archive/mute/close | done in the Rune shell (M1 overlay); the egui app still lacks it |
 | M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Settings > Profile editor is ported (global name/bio/pronouns + save); the full viewer/popover with Board/Activity/Friends/Servers and profile actions is not | partial: editor ported, viewer/popover queued |
 | M3 | Search filters modal — §6 conversation search, §9 filters | Search pane is text-query only; needs From/In/Mentions, Has, date, author type, pinned | queued |
 | M4 | Runtime verification/captcha — §1 invite/verification, §9 | Onboarding is ported; invite/friend/DM/message challenges, verify/cancel, retry are not | queued |
@@ -72,11 +72,12 @@ Physical reading order: §9, §4, §3, §8, §7, §2, §5, §6, §1, §10, then 
 reference axes §11–§12. Section numbers are stable anchors, so cross-references
 such as "Server settings are §8" stay valid when the body is reordered.
 
-## Rune shell port status (what patch `0005` actually covers)
+## Rune shell port status (overlay M1 + follow-ups)
 
 The rest of this document inventories the **egui** UI. This section records the
-Rune shell port on `setup/rune-nightly` (patch `0005` + follow-up fixes) so the
-audit gaps are not misread as "not started". The shell is a preview/prototype
+Rune shell port on `setup/rune-nightly` (canonical overlay `rune-overlay`, the
+`0001`–`0007` patch series is archived, and M1 is a follow-up) so the audit
+gaps are not misread as "not started". The shell is a preview/prototype
 port against the shipped `client_core` seam: commands are drained and logged,
 not executed by this binary, and several pages are deliberate stubs.
 
@@ -133,14 +134,20 @@ Ported and wired:
 - **Profile panes**: a docked 340 px card (banner/name/username/pronouns/bio/
   roles + Message) for any user and a DM variant; this is the docked profile,
   not the full viewer.
+- **Channel dialog (M1)**: create/edit/duplicate/delete channel or category;
+  Overview/Permissions/Integrations pages; permission editor with
+  @everyone/role/member targets and tri-state Allow/Inherit/Deny; delete
+  confirmation; integrations load/copy/delete/create-webhook and scoped admin
+  handback; reset/discard flows; generation resets close. Commands are
+  drained/logged, not executed. Remaining gaps: forum tag add/rename/remove
+  uses id-0 for new tags; integrations are webhooks-only (no app editor or
+  follows); no full egui parity.
 
 Prototype or absent (do not treat the egui checklist as ported):
 
 - Contact editor, member moderation (timeout/kick/ban), server admin
-  confirmations (rename/delete emoji, nickname, kick, prune), and the Channel
-  dialog (create/edit/duplicate/delete, Overview/Permissions/Integrations,
-  permission editor, delete confirm, integrations discard) — absent. The channel
-  menu is only copy-link/archive/mute/close. M1 is still the next dialog gap.
+  confirmations (rename/delete emoji, nickname, kick, prune) — absent. The
+  channel menu is only copy-link/archive/mute/close in the egui app.
 - Attachment viewer/fullscreen video/zoom-pan/players — absent; message
   attachments are labels/cards only (M6).
 - Full profile viewer/popover (Board/Activity/Friends/Servers tabs, webhook
@@ -162,7 +169,7 @@ Prototype or absent (do not treat the egui checklist as ported):
 - [ ] **Contact editor** — friend note or server nickname; save/cancel, pending/error, empty/invalid
 - [ ] **Member moderation** — Timeout/Kick/Ban, duration/history options, reason/confirm, pending/error/uncertain/retry; from member menu or server settings
 - [ ] **Server admin confirmations** — rename/delete emoji, nickname, kick, prune; upload/prepare errors; confirm dialogs; pending/error
-- [ ] **Channel dialog** — create/edit/duplicate/delete channel or category; pages Overview, Permissions, Integrations; draft/valid/pending/dirty; forum settings; permission editor; integrations; delete confirmation; feedback/warning dialog with action status/errors; capacity/limit errors; save/discard; pending; edit loaded-vs-not-loaded and draft/before/submit states, create/create-category fields, delete confirmation/reset on success; Integrations page loading/pending/saving/has-changes and hands admin state back on close; discard confirm when integrations have changes or a save is in flight; feedback dialog for failed channel actions; dismissed/cancel confirm; generation/permission resets and close behavior
+- [ ] **Channel dialog** — create/edit/duplicate/delete channel or category; pages Overview, Permissions, Integrations; draft/valid/pending/dirty; forum settings; permission editor; integrations; delete confirmation; feedback/warning dialog with action status/errors; capacity/limit errors; save/discard; pending; edit loaded-vs-not-loaded and draft/before/submit states, create/create-category fields, delete confirmation/reset on success; Integrations page loading/pending/saving/has-changes and hands admin state back on close; discard confirm when integrations have changes or a save is in flight; feedback dialog for failed channel actions; dismissed/cancel confirm; generation/permission resets and close behavior (Rune shell M1 implements this; the egui app still lacks it.)
 - [ ] **Server invite dialog** — picker mode: channel select with no-eligible-channel warning, changing channel clears/regenerates; friend search states (no friends available, no friends to invite, no matches); per-friend statuses Sending/Sent/Failed Ambiguous/Failed other/None, with retry/send disabled for active/sent/ambiguous; link row create/creating/created/copied, copy/create actions, edit-link opens settings, action-status warning when no created invite, no-channel permission warning; settings mode: expiry 30 min through 30 days/never, max uses none/1/5/10/25/50/100, temporary membership toggle, pending disables actions and shows "generating", back closes settings to picker; open resets with generate=true; generation mismatch resets
 - [ ] **Delete message confirm** — danger, disabled when deletion is not allowed, warning note when unavailable
 - [ ] **Clear embeds confirm** — danger with info note; enabled only when allowed

@@ -1,9 +1,13 @@
 #!/bin/sh
-# Apply the maintained Serein x Rune patch series with git am.
+# Apply the archived Serein x Rune patch series with git am.
+#
+# ARCHIVAL: the canonical Rune side is now the file overlay in rune-overlay/,
+# and CI no longer applies patches. This helper is kept for provenance/history
+# and can be pointed at patches/archive/rune explicitly.
 #
 # Usage: tools/apply-rune-patches.sh [--through N] <serein-checkout> [patch-dir]
 #
-# The default patch dir is the patch-home repo's patches/rune. --through N
+# The default patch dir is the patch-home repo's patches/archive/rune. --through N
 # stops after patch number N (for example 7 to regenerate the lockfile patch
 # separately in CI). Fails closed: a rejected patch aborts the am session and
 # leaves the target checkout as it was, unless RUNE_KEEP_AM=1 asks to keep the
@@ -55,7 +59,7 @@ if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
 fi
 
 target=$1
-patch_dir=${2:-"$root/patches/rune"}
+patch_dir=${2:-"$root/patches/archive/rune"}
 
 if ! target=$(CDPATH= cd -- "$target" 2>/dev/null && pwd); then
 	echo "apply-rune-patches: target directory not found: $1" >&2

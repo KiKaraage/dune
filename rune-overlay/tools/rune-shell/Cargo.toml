@@ -1,0 +1,85 @@
+[package]
+name = "rune-shell"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Milestone-1 gate shell (docs/rune-ui-rfc.md §11, journal J4): smallest
+# linked Rune binary, trimmed features (opencode-rune template:
+# default-features = false + hunspell + media), plus png/x11/dbus/accessibility
+# so headless --snap/--tree and a real window both work. Deliberately NOT a
+# shipped-workspace member yet: it lives outside the workspace (own
+# [workspace] below, excluded in the root manifest) until the Q1 gate passes.
+# Journal J26: Rune is a git dependency at anomalyco/opencode's exact dev pin
+# (not a vendored source tree). Bump only when a milestone/big feature lands,
+# i.e. roughly every day or two, and keep every Rune line on the same rev.
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling", "cpu-boot"] }
+# Vector glyph catalog for shell chrome icons (mic/search/plus/etc.);
+# Hanken Grotesk has no emoji coverage, so emoji text placeholders tofu.
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false }
+# Real state seam (option b, RFC journal J8): this standalone workspace
+# depends on the shipped crates in one graph. client-core is the single
+# UI-thread state owner; test-support seeds synthetic demo states through
+# the same Envelope/Event path the egui app uses (offline only). Note:
+# feature unification pulls client-core's `transport` (wreq/BoringSSL)
+# via test-support, exactly as the shipped desktop `demo` feature does;
+# the shell itself never opens a connection.
+client-core = { path = "../../crates/client-core" }
+model = { path = "../../crates/model" }
+test-support = { path = "../../crates/test-support" }
+extensions = { path = "../../crates/extensions" }
+# Local-time formatting for the #1487 send-time timestamp conversion parity.
+time = { version = "=0.3.55", features = ["local-offset"] }
+pulldown-cmark = { version = "=0.13.6", default-features = false }
+fluent-templates = { version = "=0.15.1", default-features = false, features = ["macros", "walkdir"] }
+
+[workspace]
+
+# The shipped workspace's root patches pin the exact wreq/btls revisions
+# client-core's transport was built against (Cargo.toml in repo root);
+# without them crates.io wreq breaks wreq-util's Chrome profiles. Mirrored
+# here because this standalone workspace resolves its own graph.
+# wasmi version family must stay at 2.0.4 as a set (see Cargo.lock):
+# wasmi 2.0.4's caret deps otherwise resolve wasmi_ir/core/collections
+# to 2.0.6, whose renamed ops break wasmi 2.0.4's dispatch loop
+# (branch_*_sz/rz missing). The shipped lockfile pins 2.0.4 throughout;
+# the shell lockfile mirrors it (journal J18). Do not `cargo update`
+# wasmi here without pinning the whole family.
+
+[patch.crates-io]
+wreq = { git = "https://github.com/0x676e67/wreq", rev = "cd76bcdf1307153de289d34e072528bdf0510a3b" }
+btls = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
+btls-sys = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
+tokio-btls = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
+
+# Release profile mirrors upstream Rune's workspace release profile
+# (opt-level = "s", lto = "thin", codegen-units = 1, strip = "symbols"),
+# plus the six opt-level = 3 leaf pins upstream keeps fast: this shell is
+# its own workspace and does not inherit upstream's profile table, so
+# without this section it would silently ship at cargo defaults
+# (opt-level 3, no LTO, unstripped). The wasmi opt-level = "z" pins are
+# intentionally omitted: the shell graph's wasmi 2.0.4 family arrives via
+# shipped crates (extensions), not Rune's optional `math` sandbox, and
+# upstream's z pins exist to shrink that interpreter. Recorded in
+# docs/rune-ui-rfc.md journal J22; J26 switched the source from a vendored
+# tree to the pinned git repo.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.release.package.rune-motion]
+opt-level = 3
+[profile.release.package.rune-paint]
+opt-level = 3
+[profile.release.package.rune-taffy]
+opt-level = 3
+[profile.release.package.zeno]
+opt-level = 3
+[profile.release.package.blake3]
+opt-level = 3
+[profile.release.package.rune-tiny-skia-path]
+opt-level = 3
