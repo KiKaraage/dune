@@ -79,14 +79,50 @@ jobs:
         run: |
           set -eu
           new_rev="${{ steps.lock.outputs.rune_rev }}"
-          overlay_revs=$( { sed -n 's/.*rev = "\([0-9a-f]\{40\}\)".*/\1/p' rune-overlay/tools/rune-shell/Cargo.toml rune-overlay/tools/rune-spikes/Cargo.toml; } | sort -u )
-          overlay_rev_count=$(printf '%s\n' "$overlay_revs" | sed '/^$/d' | wc -l)
-          if [ "$overlay_rev_count" -ne 1 ]; then
-            echo "overlay has mixed/missing Rune revs:" >&2
-            echo "$overlay_revs" >&2
-            exit 1
-          fi
-          overlay_rev=$(printf '%s\n' "$overlay_revs" | head -n1)
+          # Extract revs only from anomalyco/rune git dependencies. A plain
+          # "rev =" scan also picks up [patch.crates-io] entries such as wreq
+          # and btls, which are unrelated to the Rune pin and made the first
+          # updater run fail with "mixed/missing Rune revs".
+          overlay_rev=$(python3 - <<'PY'
+          import tomllib
+          import sys
+
+          revs = {}
+
+          def collect(deps, where):
+              for name, spec in deps.items():
+                  if not isinstance(spec, dict):
+                      continue
+                  git = spec.get("git")
+                  rev = spec.get("rev")
+                  if isinstance(git, str) and "anomalyco/rune" in git and isinstance(rev, str):
+                      revs.setdefault(rev, set()).add(f"{where}:{name}")
+
+          paths = [
+              "rune-overlay/tools/rune-shell/Cargo.toml",
+              "rune-overlay/tools/rune-spikes/Cargo.toml",
+          ]
+          for path in paths:
+              with open(path, "rb") as fh:
+                  data = tomllib.load(fh)
+              for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+                  collect(data.get(key, {}), path)
+              workspace = data.get("workspace", {})
+              collect(workspace.get("dependencies", {}), path + ":workspace")
+              for target, tgt in data.get("target", {}).items():
+                  if isinstance(tgt, dict):
+                      for key in ("dependencies", "dev-dependencies", "build-dependencies"):
+                          collect(tgt.get(key, {}), f"{path}:{target}")
+
+          if len(revs) != 1:
+              print("overlay has mixed/missing Rune revs:", file=sys.stderr)
+              for rev, names in sorted(revs.items()):
+                  print(rev, " ".join(sorted(names)), file=sys.stderr)
+              sys.exit(1)
+
+          print(next(iter(revs)))
+          PY
+          )
           echo "overlay_rev=${overlay_rev}" >> "$GITHUB_OUTPUT"
           echo "new_rev=${new_rev}" >> "$GITHUB_OUTPUT"
           if [ "$new_rev" = "$overlay_rev" ]; then
