@@ -1,6 +1,6 @@
 # Serein Rune shell walkthrough
 
-Captured from `6f60accb742a14e6f0cae8e88fa1d7b669c527e5` (run `50501779369`) with Rune's headless capture engine.
+Captured from `d624fed58c32e23c6702761aac997f7c27c4d1ad` (run `50506107416`) with Rune's headless capture engine.
 Viewport: `1280x800` at scale 1, theme `dark`.
 
 Each section has a still and an embedded short clip. The media files
