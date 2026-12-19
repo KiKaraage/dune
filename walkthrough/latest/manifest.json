@@ -1,8 +1,8 @@
 {
   "schema": "dune-walkthrough-v1",
   "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
-  "source_commit": "75d6a18386da3d2e800c0fcc05c68502d21cdd4b",
-  "run_id": "50551893952",
+  "source_commit": "2b9cb3c9899a5d8686fb476f6bd7c5e9ae0d3ab4",
+  "run_id": "50553617935",
   "repo": "KiKaraage/dune",
   "binary": {
     "path": "serein",
@@ -26,7 +26,7 @@
       "--video"
     ]
   },
-  "generated_at": "2026-12-19T23:22:20.183982+00:00",
+  "generated_at": "2026-12-19T23:41:33.603370+00:00",
   "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "scenes": [
     {
@@ -187,9 +187,9 @@
       "png": "search.png",
       "mp4": "search.mp4",
       "png_bytes": 68812,
-      "mp4_bytes": 31162,
+      "mp4_bytes": 31159,
       "png_sha256": "ec62ccab3b6ff0f483f3c904592f94909e21947b53b23204a87f4efa33a02a68",
-      "mp4_sha256": "df683237344d1ad47c2ad76532456a0c6cada129fa8b0665f3d64604c0c1038c"
+      "mp4_sha256": "a83b3def290e1fb2e6fe64c202cc2817efa89fca672b4c1545889a9e36728c27"
     },
     {
       "scene": "friends",
