@@ -29,6 +29,7 @@ env:
   SEREIN_REPO: ViceVerse-cz/Serein
   STATE_FILE: .github/rune-pin-state.json
   REPORT_FILE: .github/rune-pin-update.md
+  PR_BODY_FILE: .github/rune-pin-pr-body.md
 
 jobs:
   update:
@@ -349,6 +350,22 @@ jobs:
             echo
             echo "Full pinned checks (tests, release tarball, Flatpak) passed in this run."
           } > "$REPORT_FILE"
+          # GitHub PR bodies are capped at 65536 characters; a 442-commit Rune
+          # compare plus both lockfile diffs can exceed that. Keep the full
+          # report in the branch and put a summary/latest-20 in the PR body.
+          {
+            echo "# Rune pin update: ${NEW_REV}"
+            echo
+            echo "- Opencode default branch lockfile: \`${OPENCODE_LOCK_PATH}\` at commit \`${OPENCODE_COMMIT}\` (blob \`${OPENCODE_BLOB}\`)."
+            echo "- Rune rev: \`${OLD_REV}\` -> \`${NEW_REV}\`."
+            echo "- Direct Rune crates in opencode's lockfile: ${CRATE_COUNT}."
+            echo "- Rune compare: ahead_by ${ahead_by}; <https://github.com/${RUNE_REPO}/compare/${OLD_REV}...${NEW_REV}>."
+            echo "- Full pinned checks (tests, release tarball, Flatpak) passed in this run."
+            echo "- Full report: \`.github/rune-pin-update.md\` in this branch (opencode Cargo.lock diff, regenerated shell Cargo.lock diff, overlay diff, and all Rune commits)."
+            echo
+            echo "## Rune commits (latest 20)"
+            echo "$compare_commits" | head -n 20
+          } > "$PR_BODY_FILE"
           jq -n --arg rev "$NEW_REV" --arg commit "$OPENCODE_COMMIT" --arg blob "$OPENCODE_BLOB" \
             --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{overlay_rune_rev: $rev, opencode_commit: $commit, opencode_lockfile_blob: $blob, last_bump_at: $at}' \
@@ -356,16 +373,16 @@ jobs:
           branch="rune-pin/${NEW_REV:0:16}"
           git checkout -B "$branch"
           git add rune-overlay/tools/rune-shell/Cargo.toml rune-overlay/tools/rune-shell/Cargo.lock \
-            rune-overlay/tools/rune-spikes/Cargo.toml "$STATE_FILE" "$REPORT_FILE"
+            rune-overlay/tools/rune-spikes/Cargo.toml "$STATE_FILE" "$REPORT_FILE" "$PR_BODY_FILE"
           git -c user.name="rune-pin-bot" -c user.email="rune-pin-bot@localhost" \
             commit -m "chore(rune): pin Rune to ${NEW_REV:0:16} from opencode lockfile"
           git push --force origin "HEAD:$branch"
           if gh pr list --head "$branch" --state open --json number --jq '.[0].number' | grep -q .; then
             gh pr edit "$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')" \
               --title "chore(rune): pin Rune to ${NEW_REV:0:16} (opencode lockfile)" \
-              --body-file "$REPORT_FILE"
+              --body-file "$PR_BODY_FILE"
           else
             gh pr create --base main --head "$branch" \
               --title "chore(rune): pin Rune to ${NEW_REV:0:16} (opencode lockfile)" \
-              --body-file "$REPORT_FILE"
+              --body-file "$PR_BODY_FILE"
           fi
