@@ -278,6 +278,7 @@ pub fn open(a: &mut App, channel: Id, kind: Kind) {
 	a.core.revision += 1;
 }
 
+#[cfg(test)]
 pub fn open_add_target_panel(a: &mut App) {
 	if let Some(dialog) = a.channel_dialog.as_mut() {
 		dialog.perm_add_open = true;
