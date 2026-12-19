@@ -183,10 +183,22 @@ jobs:
             sed -i "s/${old_rev}/${new_rev}/g" "serein/$ws/Cargo.toml"
           done
           cd serein/tools/rune-shell
-          # Regenerate every pinned Rune git dependency at the new rev. Plain
-          # cargo update (rather than -p rune -p rune-kit-core) also moves the
-          # sibling rune-* git deps that share the overlay rev.
-          cargo update
+          # Update only the anomalyco/rune git packages at the new rev. A
+          # plain cargo update also bumps unrelated registry crates (e.g.
+          # wasmi_core/wasmi_ir past the versions wasmi 2.0.4 expects), which
+          # broke the 9f48d24 bump with wasmi executor compile errors.
+          python3 - <<'PY' > /tmp/rune-update-names.txt
+          import tomllib
+          with open('/tmp/old-shell-Cargo.lock', 'rb') as fh:
+              lock = tomllib.load(fh)
+          for pkg in lock.get('package', []):
+              if 'anomalyco/rune' in pkg.get('source', ''):
+                  print(pkg['name'])
+          PY
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            cargo update -p "$name"
+          done < /tmp/rune-update-names.txt
           grep -q "rev=${new_rev}" Cargo.lock
           if grep -q "rev=${old_rev}" Cargo.lock; then
             echo "lock still contains the old Rune rev" >&2
