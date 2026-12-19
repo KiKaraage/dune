@@ -1,4 +1,4 @@
-From ebaec587ffddaf9d7996602ce33d8a7733842c68 Mon Sep 17 00:00:00 2001
+From ecce55b027beaf2b8e976a7d83c356c51db5e7b6 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10442,7 +10442,7 @@ index 00000000..df54e596
 +}
 diff --git a/tools/rune-shell/src/pages.rs b/tools/rune-shell/src/pages.rs
 new file mode 100644
-index 00000000..f5f429de
+index 00000000..3f2415fc
 --- /dev/null
 +++ b/tools/rune-shell/src/pages.rs
 @@ -0,0 +1,1781 @@
@@ -11325,7 +11325,7 @@ index 00000000..f5f429de
 +        .child(radio_row("gen-titlebar-custom", t("general-custom-title-bar"), s.title_bar_mode == crate::TitleBarMode::Custom, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Custom)))
 +        .child(radio_row("gen-titlebar-native", t("general-hide-title-bar"), s.title_bar_mode == crate::TitleBarMode::Native, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Native)))
 +        .child(radio_row("gen-titlebar-hidden", t("general-hide-decorations"), s.title_bar_mode == crate::TitleBarMode::Hidden, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Hidden)))
-+        .child(muted_text("The drawn bar toggles immediately; the OS frame is chosen at launch — restart with SEREIN_RUNE_TITLEBAR=custom, native or hidden to match.").key("gen-titlebar-note"))
++        .child(muted_text("The drawn bar toggles immediately; the OS frame is chosen at launch — restart with SEREIN_RUNE_TITLEBAR=custom, native or hidden to match.").w_full().wrap().key("gen-titlebar-note"))
 +        .child(hline())
 +        .child(switch_row("gen-tray", t("general-keep-system-tray"), Some(t("general-linux-tray-description")), true, |_a: &mut App| {}))
 +        .child(hline())
