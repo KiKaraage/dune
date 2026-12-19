@@ -240,7 +240,7 @@ jobs:
           workspaces: |
             serein -> target
             serein/tools/rune-shell -> target
-          key: rune-pin-update
+          key: rune-pin-update-v2
           cache-on-failure: true
           save-if: true
 
@@ -277,16 +277,14 @@ jobs:
 
       - name: Clear stale Flatpak build dir
         if: steps.compare.outputs.bump == 'true'
-        working-directory: serein
-        run: rm -rf target/flatpak-build
+        run: rm -rf "$RUNNER_TEMP/flatpak-build"
 
       - name: Build Flatpak (x64)
         if: steps.compare.outputs.bump == 'true'
-        working-directory: serein
         run: |
           set -eu
           python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
-          time python3 packaging/flatpak/build.py target/flatpak-build
+          time python3 packaging/flatpak/build.py "$RUNNER_TEMP/flatpak-build"
 
       - name: Publish bump PR if green
         if: steps.compare.outputs.bump == 'true'
