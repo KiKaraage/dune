@@ -34,12 +34,12 @@ name = "login_coexistence"
 path = "src/bin/login_coexistence.rs"
 
 # Spikes run against anomalyco/opencode's exact Rune pin (journal J26:
-# 974a6c17c2a99c0d04e817ebe3fb7d29394bd37b on dev; docs/rune-ui-rfc.md §3,
+# 2c94f103df6ab0b6efc586820c396bac24b734d7 on dev; docs/rune-ui-rfc.md §3,
 # §11). Bump with the shell in the same commit, at milestone boundaries.
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
-rune-edit = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", features = ["markdown"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2c94f103df6ab0b6efc586820c396bac24b734d7" }
+rune-edit = { git = "https://github.com/anomalyco/rune", rev = "2c94f103df6ab0b6efc586820c396bac24b734d7" }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "2c94f103df6ab0b6efc586820c396bac24b734d7", features = ["markdown"] }
 
 [workspace]
 
