@@ -157,6 +157,15 @@ jobs:
           time flatpak install --user --noninteractive --no-related flathub \
             org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
 
+      - name: Cache Flatpak cargo target
+        if: matrix.lane == 'pinned'
+        uses: actions/cache@v4
+        with:
+          path: serein/target/flatpak-cargo-target
+          key: flatpak-cargo-target-v1-${{ runner.os }}-${{ hashFiles('serein/tools/rune-shell/Cargo.lock', 'serein/packaging/flatpak/cz.viceverse.serein.json', 'serein/rust-toolchain.toml') }}
+          restore-keys: |
+            flatpak-cargo-target-v1-${{ runner.os }}-
+
       - name: Clear stale Flatpak build dir
         if: matrix.lane == 'pinned'
         working-directory: serein
@@ -167,7 +176,7 @@ jobs:
         working-directory: serein
         run: |
           python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
-          time python3 packaging/flatpak/build.py target/flatpak-build
+          time python3 packaging/flatpak/build.py --target-cache target/flatpak-cargo-target target/flatpak-build
 
       - name: Upload tarball artifact
         uses: actions/upload-artifact@v7.0.1

@@ -22,6 +22,34 @@ class PreparationTest(unittest.TestCase):
         self.assertIn("Url=https://example.com/flatpak/repo", ref)
         self.assertIn("RuntimeRepo=https://flathub.org/repo/flathub.flatpakrepo", ref)
 
+    def test_restore_target_cache_copies_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "cache"
+            (cache / "rune-shell").mkdir(parents=True)
+            (cache / "rune-shell" / "artifact").write_text("cached")
+            source_target = Path(directory) / "source/tools/rune-shell/target"
+            build.restore_target_cache(cache, source_target)
+            self.assertTrue((source_target / "rune-shell" / "artifact").is_file())
+
+    def test_restore_target_cache_missing_is_noop(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_target = Path(directory) / "target"
+            build.restore_target_cache(Path(directory) / "missing", source_target)
+            self.assertFalse(source_target.exists())
+
+    def test_save_target_cache_moves_and_replaces(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source_target = Path(directory) / "source-target"
+            source_target.mkdir()
+            (source_target / "artifact").write_text("built")
+            cache = Path(directory) / "cache"
+            cache.mkdir()
+            (cache / "old").write_text("old")
+            build.save_target_cache(source_target, cache)
+            self.assertFalse(source_target.exists())
+            self.assertFalse((cache / "old").exists())
+            self.assertTrue((cache / "artifact").is_file())
+
     def test_locked_sources_and_exact_compiler_exclude_untracked_data(self):
         self.prepare_fixture()
 

@@ -43,7 +43,28 @@ IsRuntime=false
 """
 
 
-def prepare(destination):
+def restore_target_cache(cache_path: Path, source_target: Path) -> None:
+    """Restore a cached in-sandbox cargo target dir.
+
+    copy (not copy2) gives the restored artifacts fresh mtimes, so cargo sees
+    them as newer than the freshly copied sources and can reuse unchanged
+    artifacts while rebuilding crates whose inputs changed (e.g. a Rune bump).
+    """
+    if not cache_path.exists():
+        return
+    shutil.copytree(cache_path, source_target, dirs_exist_ok=True, copy_function=shutil.copy)
+
+
+def save_target_cache(source_target: Path, cache_path: Path) -> None:
+    """Move a built in-sandbox cargo target dir to the cache path."""
+    if not source_target.exists():
+        return
+    if cache_path.exists():
+        shutil.rmtree(cache_path)
+    shutil.move(str(source_target), str(cache_path))
+
+
+def prepare(destination, target_cache=None):
     if platform.system() != "Linux":
         raise ValueError("Flatpak preparation requires a native Linux Rust toolchain")
     pin = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
@@ -92,6 +113,8 @@ def prepare(destination):
     with (shell_cargo_dir / "config.toml").open("a") as stream:
         stream.write(shell_config + "\n")
     (destination / "cz.viceverse.serein.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if target_cache is not None:
+        restore_target_cache(Path(target_cache), source / "tools/rune-shell/target")
 
 
 def main():
@@ -100,9 +123,13 @@ def main():
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--repo-url", default=DEFAULT_REPO_URL,
                         help="Hosted OSTree repository URL for the generated .flatpakref")
+    parser.add_argument("--target-cache", type=Path, default=None,
+                        help="Cache directory for the in-sandbox cargo target dir")
     args = parser.parse_args()
     destination = args.destination.resolve()
-    prepare(destination)
+    if args.target_cache is not None:
+        args.target_cache = args.target_cache.resolve()
+    prepare(destination, args.target_cache)
     if not args.prepare_only:
         subprocess.run(["flatpak-builder", "--user", "--repo=repo", "build",
                         "cz.viceverse.serein.json"], cwd=destination, check=True)
@@ -111,6 +138,8 @@ def main():
         subprocess.run(["flatpak", "build-bundle", "--runtime-repo=https://flathub.org/repo/flathub.flatpakrepo",
                         "repo", "Serein-linux.flatpak", "cz.viceverse.serein"], cwd=destination, check=True)
         (destination / "serein.flatpakref").write_text(generate_flatpakref(args.repo_url))
+        if args.target_cache is not None:
+            save_target_cache(destination / "source/tools/rune-shell/target", args.target_cache)
 
 
 if __name__ == "__main__":
