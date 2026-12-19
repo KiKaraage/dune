@@ -46,11 +46,21 @@ jobs:
           set -eu
           # Unauthenticated public reads: GITHUB_TOKEN is scoped to dune and
           # cannot read anomalyco/opencode.
-          default=$(curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}" | jq -r .default_branch)
-          curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}/contents/${OPENCODE_LOCK_PATH}?ref=${default}" > /tmp/lock-api.json
-          jq -r .content /tmp/lock-api.json | base64 -d > /tmp/opencode-Cargo.lock
-          lock_blob=$(jq -r .sha /tmp/lock-api.json)
-          lock_commit=$(curl -fsSL "https://api.github.com/repos/${OPENCODE_REPO}/commits?path=${OPENCODE_LOCK_PATH}&ref=${default}&per_page=1" | jq -r '.[0].sha')
+          # Resolve the default branch without the API, fetch the lockfile
+          # content from raw (no API rate limit), and use the API only for
+          # blob/commit metadata. Retry transient 403/5xx responses.
+          default=$(git ls-remote --symref "https://github.com/${OPENCODE_REPO}" HEAD \
+            | sed -n 's#ref: refs/heads/\(.*\)[[:space:]]\+HEAD.*#\1#p' | head -n1)
+          [ -n "$default" ] || default=dev
+          curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors \
+            "https://raw.githubusercontent.com/${OPENCODE_REPO}/${default}/${OPENCODE_LOCK_PATH}" \
+            > /tmp/opencode-Cargo.lock
+          lock_blob=$(curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors \
+            "https://api.github.com/repos/${OPENCODE_REPO}/contents/${OPENCODE_LOCK_PATH}?ref=${default}" \
+            | jq -r .sha)
+          lock_commit=$(curl -fsSL --retry 3 --retry-delay 10 --retry-all-errors \
+            "https://api.github.com/repos/${OPENCODE_REPO}/commits?path=${OPENCODE_LOCK_PATH}&ref=${default}&per_page=1" \
+            | jq -r '.[0].sha')
           python3 - <<'PY' > /tmp/rune-pins.json
           import json, tomllib
           with open('/tmp/opencode-Cargo.lock', 'rb') as fh:
