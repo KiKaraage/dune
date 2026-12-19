@@ -207,16 +207,18 @@ jobs:
           PY
           while IFS= read -r name; do
             [ -n "$name" ] || continue
-            if ! cargo update -p "$name"; then
-              # A Rune rev can drop a package (e.g. rune-brotli); an earlier
-              # update in this loop may already have pruned it. Only fail if
-              # the package is still pinned at the old rev and would leave
-              # stale entries behind.
-              if grep -qxF "name = \"$name\"" Cargo.lock; then
+            if ! cargo update -p "$name" 2>/tmp/cargo-update.err; then
+              # A Rune rev can drop a package (rune-brotli), and a name can be
+              # ambiguous with the workspace package (rune-shell). The first
+              # re-resolution moves the remaining git deps; skip those cases,
+              # but fail on anything else. The final rev checks verify the lock.
+              if grep -qE 'did not match any packages|is ambiguous' /tmp/cargo-update.err; then
+                echo "note: skipping $name (not resolvable or ambiguous)" >&2
+              else
                 echo "failed to update $name" >&2
+                cat /tmp/cargo-update.err >&2
                 exit 1
               fi
-              echo "note: $name is no longer in the resolve; skipping" >&2
             fi
           done < /tmp/rune-update-names.txt
           grep -q "rev=${new_rev}" Cargo.lock
