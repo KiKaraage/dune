@@ -1,8 +1,8 @@
-rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 26.23 ms, frame cpu mean 26.232 ms p50 26.232 p95 26.232 max 26.232, 1496 instances
-rune: frame cpu p99 26.232 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 24.18 ms, frame cpu mean 24.183 ms p50 24.183 p95 24.183 max 24.183, 1496 instances
+rune: frame cpu p99 24.183 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
 rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 349, glyphs 1377
 rune: wrote walkout/server-invite.mp4 (60 frames at 30 fps)
-rune: 60 frames in 0.41 s wall (145.0 frames/s)
-rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 24.87 ms, frame cpu mean 2.777 ms p50 2.547 p95 4.459 max 24.872, 1496 instances
-rune: frame cpu p99 5.369 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
-rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 2.171 p95 4.429 ms), layout nodes 349, glyphs 1377
+rune: 60 frames in 0.38 s wall (159.2 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 24.08 ms, frame cpu mean 1.824 ms p50 1.600 p95 3.176 max 24.078, 1496 instances
+rune: frame cpu p99 3.500 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 1.594 p95 3.118 ms), layout nodes 349, glyphs 1377
