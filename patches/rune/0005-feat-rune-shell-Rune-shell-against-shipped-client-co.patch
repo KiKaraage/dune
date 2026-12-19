@@ -1,4 +1,4 @@
-From 4d2bcad9da6c7466afe0f244eee7ad2ef726f40f Mon Sep 17 00:00:00 2001
+From 2435821e879fcba06402f5668789c8e5c1e3fc0d Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,18 +10,18 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 3795 +++++++++++++++++++++++
- tools/rune-shell/src/markdown.rs        | 1091 +++++++
+ tools/rune-shell/src/main.rs            | 4118 +++++++++++++++++++++++
+ tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
  tools/rune-shell/src/onboarding.rs      |  676 ++++
- tools/rune-shell/src/outgoing.rs        | 1302 ++++++++
- tools/rune-shell/src/overlays.rs        |  935 ++++++
- tools/rune-shell/src/pages.rs           | 1766 +++++++++++
+ tools/rune-shell/src/outgoing.rs        | 1302 +++++++
+ tools/rune-shell/src/overlays.rs        |  935 +++++
+ tools/rune-shell/src/pages.rs           | 1781 ++++++++++
  tools/rune-shell/src/server_invite.rs   |  583 ++++
- tools/rune-shell/src/server_settings.rs | 1268 ++++++++
+ tools/rune-shell/src/server_settings.rs | 1268 +++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 13793 insertions(+)
+ 16 files changed, 14131 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..79f2cc16
+index 00000000..010dd2a5
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,3795 @@
+@@ -0,0 +1,4118 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -1311,6 +1311,41 @@ index 00000000..79f2cc16
 +/// here it hides first (stepped hiding, RFC section 10).
 +const MEMBERS_BREAKPOINT: f32 = 768.0;
 +
++/// Window title-bar mode, mirroring the egui Linux trio over
++/// `custom_title_bar` / native decorations / `hide_window_decorations`
++/// (`docs/screen-slices.md` §2). Rune chooses Linux decorations at window
++/// creation, so the launch frame follows [`initial_title_bar_mode`]; the
++/// drawn bar itself toggles live with this pref.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++enum TitleBarMode {
++    /// Serein-drawn 36px bar over Rune's own frame (egui default on Linux).
++    #[default]
++    Custom,
++    /// OS decorations only; no drawn bar.
++    Native,
++    /// No drawn bar (and no OS decorations when launched in this mode);
++    /// close via Settings > General > Close app.
++    Hidden,
++}
++
++fn parse_title_bar_mode(s: &str) -> Option<TitleBarMode> {
++    match s.trim().to_ascii_lowercase().as_str() {
++        "custom" | "serein" => Some(TitleBarMode::Custom),
++        "native" | "system" => Some(TitleBarMode::Native),
++        "hidden" | "none" => Some(TitleBarMode::Hidden),
++        _ => None,
++    }
++}
++
++/// Launch-time title-bar mode from `SEREIN_RUNE_TITLEBAR`
++/// (`custom`/`native`/`hidden`); defaults to the egui default (Custom).
++fn initial_title_bar_mode() -> TitleBarMode {
++    std::env::var("SEREIN_RUNE_TITLEBAR")
++        .ok()
++        .and_then(|v| parse_title_bar_mode(&v))
++        .unwrap_or_default()
++}
++
 +#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 +enum Page {
 +    /// Rail + channels page (narrow mode) / sidebar context (wide mode).
@@ -1469,6 +1504,8 @@ index 00000000..79f2cc16
 +    settings_page: usize,
 +    settings_query: String,
 +    settings_query_edit: TextEdit,
++    /// Title-bar mode (Settings > General); the OS frame follows at launch.
++    title_bar_mode: TitleBarMode,
 +    /// Messaging-permissions sub-tab + guild scope.
 +    msgperm_guild: Option<model::Id>,
 +    /// Friends tab: 0 Online, 1 All, 2 Pending, 3 Blocked, 4 Add.
@@ -1678,6 +1715,7 @@ index 00000000..79f2cc16
 +            settings_page: 4,
 +            settings_query: String::new(),
 +            settings_query_edit: TextEdit::new(""),
++            title_bar_mode: initial_title_bar_mode(),
 +            msgperm_guild: None,
 +            friends_tab: 0,
 +            friends_query: String::new(),
@@ -2266,6 +2304,38 @@ index 00000000..79f2cc16
 +        self.core.revision += 1;
 +    }
 +
++    /// Open Settings keeping the last viewed page (egui `open_settings`).
++    fn open_settings(&mut self) {
++        self.page = Page::Settings;
++        self.core.revision += 1;
++    }
++
++    fn close_settings(&mut self) {
++        if self.page == Page::Settings {
++            self.page = Page::Chat;
++        }
++        self.core.revision += 1;
++    }
++
++    /// Own avatar/name and account-menu parity: Settings > Profile (global).
++    fn open_profile_settings(&mut self) {
++        self.settings_page = pages::SETTINGS_PAGES
++            .iter()
++            .position(|(id, _, _)| *id == "profile")
++            .unwrap_or(1);
++        self.page = Page::Settings;
++        self.core.revision += 1;
++    }
++
++    fn set_title_bar_mode(&mut self, mode: TitleBarMode) {
++        self.title_bar_mode = mode;
++        self.core.revision += 1;
++    }
++
++    fn shows_custom_title_bar(&self) -> bool {
++        self.title_bar_mode == TitleBarMode::Custom
++    }
++
 +    fn open_profile(&mut self, user: model::Id) {
 +        let guild = self
 +            .core
@@ -2547,6 +2617,18 @@ index 00000000..79f2cc16
 +            "friends" => self.page = Page::Friends,
 +            "thread" => self.page = Page::Thread,
 +            "settings" => self.page = Page::Settings,
++            "titlebar" => {
++                self.title_bar_mode = TitleBarMode::Custom;
++                self.page = Page::Chat;
++            }
++            "settings-general" => {
++                self.page = Page::Settings;
++                self.settings_page = pages::SETTINGS_PAGES
++                    .iter()
++                    .position(|(id, _, _)| *id == "general")
++                    .unwrap_or(11);
++            }
++            "settings-profile" => self.open_profile_settings(),
 +            "server-menu" => {
 +                self.server_menu_for = self.core.guilds.first().map(|g| g.id);
 +                self.core.revision += 1;
@@ -2996,16 +3078,17 @@ index 00000000..79f2cc16
 +                .w_full()
 +                .gap(8.0)
 +                .center_y()
-+                .child(avatar_tile("user-avatar".into(), &guild_initials(&name), 32.0, azure()))
++                .child(avatar_tile("user-avatar".into(), &guild_initials(&name), 32.0, azure()).on_press(|a: &mut App| a.open_profile_settings()))
 +                .child(
 +                    col()
 +                        .grow(1.0)
++                        .on_press(|a: &mut App| a.open_profile_settings())
 +                        .child(muted_text(name).truncate().color(col_strong()).key("user-name"))
 +                        .child(muted_text(status).truncate().color(col_muted()).key("user-status")),
 +                )
 +                .child(chrome_icon(&glyphs::MIC, 18.0).key("user-mic"))
 +                .child(chrome_icon(&pages::ICON_HEADPHONES, 18.0).key("user-headphones"))
-+                .child(chrome_icon(&pages::ICON_GEAR, 18.0).key("user-settings")),
++                .child(chrome_icon(&pages::ICON_GEAR, 18.0).key("user-settings").on_press(|a: &mut App| a.open_settings())),
 +        )
 +}
 +
@@ -3984,6 +4067,145 @@ index 00000000..79f2cc16
 +    root
 +}
 +
++static ICON_WINDOW_MAXIMIZE: rune::Icon = rune::Icon { name: "shell-window-maximize", view: 16.0, body: r#"<rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/>"# };
++static ICON_WINDOW_RESTORE: rune::Icon = rune::Icon { name: "shell-window-restore", view: 16.0, body: r#"<rect x="5" y="3" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 5v8h8" fill="none" stroke="currentColor" stroke-width="1.5"/>"# };
++
++/// Centered title-bar text: the selected guild's name, else Direct Messages
++/// (egui `MessagingUi::title_bar`).
++fn title_bar_title(s: &App) -> String {
++    if !s.home {
++        if let Some(gid) = s
++            .core
++            .selected
++            .and_then(|id| s.core.channel(id))
++            .and_then(|c| c.guild)
++        {
++            if let Some(g) = s.core.guilds.iter().find(|g| g.id == gid) {
++                return g.name.clone();
++            }
++        }
++        if let Some(g) = s.core.guilds.first() {
++            return g.name.clone();
++        }
++    }
++    i18n::translate("direct-messages")
++}
++
++/// The Serein-drawn 36px title bar (Custom mode): back/forward, demo offline
++/// badge, centered guild title, and Minimize/Maximize-Restore/Close caption
++/// buttons over the Rune frame (`Titlebar::controls(false)` at launch).
++fn title_bar(s: &App, cx: &mut Cx<App>) -> El {
++    let (w, _) = cx.window_size();
++    let insets = cx.chrome_insets();
++    let maximized = cx.is_maximized();
++    let back_enabled = s.page == Page::Settings || s.server_settings_page.is_some();
++    let nav_btn = |key: &'static str, icon: &'static rune::Icon, enabled: bool| {
++        el()
++            .key(key)
++            .w(28.0)
++            .h(28.0)
++            .radius(6.0)
++            .center()
++            .child(chrome_icon(icon, 16.0).color(if enabled { col_muted() } else { col_faint() }))
++    };
++    let left = row()
++        .key("titlebar-left")
++        .center_y()
++        .gap(2.0)
++        .child(
++            nav_btn("titlebar-back", &glyphs::CHEVRON_LEFT, back_enabled).on_press(|a: &mut App| {
++                if a.server_settings_page.is_some() {
++                    a.close_server_settings();
++                } else if a.page == Page::Settings {
++                    a.close_settings();
++                }
++            }),
++        )
++        .child(nav_btn("titlebar-forward", &glyphs::CHEVRON_RIGHT, false));
++    let mut right = row().key("titlebar-right").center_y().gap(6.0);
++    if s.core.demo && w >= 700.0 {
++        right = right.child(
++            el()
++                .key("titlebar-offline-badge")
++                .h(20.0)
++                .radius(10.0)
++                .px(8.0)
++                .center()
++                .fill(col_input())
++                .child(text("Offline preview").font(TextStyle::new(11.0, 600.0)).color(col_muted()).key("titlebar-offline-label")),
++        );
++    }
++    right = right
++        .child(
++            el()
++                .key("titlebar-minimize")
++                .w(36.0)
++                .h(28.0)
++                .center()
++                .on_press(|_a: &mut App, tx: &mut Tx| tx.minimize())
++                .child(chrome_icon(&glyphs::MINUS, 16.0)),
++        )
++        .child(
++            el()
++                .key("titlebar-maximize")
++                .w(36.0)
++                .h(28.0)
++                .center()
++                .on_press(|_a: &mut App, tx: &mut Tx| tx.toggle_maximized())
++                .child(chrome_icon(if maximized { &ICON_WINDOW_RESTORE } else { &ICON_WINDOW_MAXIMIZE }, 16.0)),
++        )
++        .child(
++            el()
++                .key("titlebar-close")
++                .w(36.0)
++                .h(28.0)
++                .center()
++                .on_press(|_a: &mut App, tx: &mut Tx| tx.close_window())
++                .child(chrome_icon(&glyphs::CLOSE, 16.0)),
++        );
++    row()
++        .key("titlebar")
++        .w_full()
++        .h(36.0)
++        .fill(col_sidebar())
++        .center_y()
++        .pl(insets.leading.max(4.0))
++        .pr(insets.trailing.max(4.0))
++        .gap(8.0)
++        .window_drag()
++        .child(left)
++        .child(
++            el()
++                .key("titlebar-title-wrap")
++                .grow(1.0)
++                .center()
++                .child(
++                    text(title_bar_title(s))
++                        .font(TextStyle::new(13.0, 600.0))
++                        .color(col_strong())
++                        .truncate()
++                        .key("titlebar-title"),
++                ),
++        )
++        .child(right)
++}
++
++/// Wrap a root branch with the drawn title bar in Custom mode; Native and
++/// Hidden draw nothing here (the OS frame, or none, owns the chrome).
++fn with_title_bar(s: &App, cx: &mut Cx<App>, root: El) -> El {
++    if !s.shows_custom_title_bar() {
++        return root;
++    }
++    cx.set_titlebar(rune::Titlebar::new(36.0).controls(false));
++    col()
++        .key("window-root")
++        .w_full()
++        .h_full()
++        .fill(col_main())
++        .child(title_bar(s, cx))
++        .child(el().key("window-body").grow(1.0).min_h(0.0).w_full().child(root))
++}
++
 +fn view(s: &App, cx: &mut Cx<App>) -> El {
 +    THEME_PRESET.store(s.theme_preset.min(2) as u8, Ordering::Relaxed);
 +    let accent = s.accent_color.unwrap_or([0x1a, 0x72, 0xe8]);
@@ -3999,7 +4221,7 @@ index 00000000..79f2cc16
 +    let sidebar_w = sidebar_width_for(w);
 +
 +    if s.server_settings_page.is_some() {
-+        return with_overlays(s, server_settings::server_settings_dialog(s));
++        return with_overlays(s, with_title_bar(s, cx, server_settings::server_settings_dialog(s)));
 +    }
 +
 +    if narrow {
@@ -4068,13 +4290,13 @@ index 00000000..79f2cc16
 +                            .child(text(i18n::translate("rune-nav-settings")).color(if s.page == Page::Settings { col_strong() } else { col_muted() })),
 +                    ),
 +            );
-+        return with_overlays(s, shell);
++        return with_overlays(s, with_title_bar(s, cx, shell));
 +    }
 +
 +    if s.page == Page::Settings {
 +        // Discord/egui parity: settings is a full-window modal replacing
 +        // the shell (rail+sidebar+chat), not a center-pane page.
-+        return with_overlays(s, settings_page(s));
++        return with_overlays(s, with_title_bar(s, cx, settings_page(s)));
 +    }
 +    let mut shell = row().key("shell-wide").w_full().h_full().fill(col_main());
 +    shell = shell.child(guild_rail(s));
@@ -4128,16 +4350,19 @@ index 00000000..79f2cc16
 +    }
 +    main_col = main_col.child(body_row);
 +    shell = shell.child(main_col);
-+    with_overlays(s, shell)
++    with_overlays(s, with_title_bar(s, cx, shell))
 +}
 +
 +fn main() {
-+    rune::run(AppSpec::<App> {
++    let spec = AppSpec::<App> {
 +        fonts: fonts::BUNDLED_FONTS,
 +        families: (fonts::HANKEN, fonts::MONO),
 +        scenes: &[
 +            ("channels", |s| s.apply_scene("channels")),
 +            ("settings", |s| s.apply_scene("settings")),
++            ("titlebar", |s| s.apply_scene("titlebar")),
++            ("settings-general", |s| s.apply_scene("settings-general")),
++            ("settings-profile", |s| s.apply_scene("settings-profile")),
 +            ("server-menu", |s| s.apply_scene("server-menu")),
 +            ("server-settings", |s| s.apply_scene("server-settings")),
 +            ("server-notifications", |s| s.apply_scene("server-notifications")),
@@ -4197,6 +4422,7 @@ index 00000000..79f2cc16
 +                if a.thread_create_channel.is_some() { a.close_thread_create(); consumed = true; }
 +                if a.new_message_open { a.close_new_message(); consumed = true; }
 +                if a.server_settings_page.is_some() { a.close_server_settings(); consumed = true; }
++                if a.page == Page::Settings { a.close_settings(); consumed = true; }
 +                if a.core.onboarding.flow.is_some() { onboarding::close(a); consumed = true; }
 +                if a.menu_for.is_some() { a.menu_for = None; consumed = true; }
 +                if a.reaction_picker.is_some() { a.reaction_picker = None; consumed = true; }
@@ -4221,7 +4447,16 @@ index 00000000..79f2cc16
 +            }
 +        }),
 +        ..AppSpec::new("Serein (Rune shell)", (1120.0, 760.0), App::demo, view)
-+    });
++    };
++    // Linux decorations are chosen when the window is created: Native
++    // launches decorated with no Rune titlebar; Custom/Hidden launch under
++    // Rune's own frame with our caption buttons (`controls(false)`).
++    match initial_title_bar_mode() {
++        TitleBarMode::Native => rune::App::new(spec).run(),
++        TitleBarMode::Custom | TitleBarMode::Hidden => rune::App::new(spec)
++            .titlebar(rune::Titlebar::new(36.0).controls(false).own_frame(true))
++            .run(),
++    }
 +}
 +
 +#[cfg(test)]
@@ -4386,6 +4621,91 @@ index 00000000..79f2cc16
 +            assert!(has_key(&rt, &format!("settings-nav-{id}")), "nav entry {id}");
 +        }
 +        assert_eq!(pages::SETTINGS_PAGES.len(), 16, "egui Page::ALL parity count");
++    }
++
++    #[test]
++    fn user_panel_gear_opens_settings_and_avatar_opens_profile() {
++        let mut rt = run_at(1120.0, 760.0);
++        let (x, y) = rt.find("user-settings").expect("gear present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert!(has_key(&rt, "settings-modal"), "gear opens Settings");
++        let (x, y) = rt.find("settings-close").expect("settings close present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "settings-modal"), "X closes Settings");
++        let (x, y) = rt.find("user-avatar").expect("own avatar present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert!(has_key(&rt, "settings-modal"), "avatar opens Settings");
++        assert!(has_key(&rt, "profile-page"), "avatar lands on Settings > Profile");
++    }
++
++    #[test]
++    fn titlebar_modes_mount_unmount_and_back_closes_settings() {
++        let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
++        rt.state.set_title_bar_mode(TitleBarMode::Custom);
++        rt.frame(0.0);
++        for _ in 0..2 { rt.frame(1.0 / 120.0); }
++        assert!(has_key(&rt, "titlebar"), "custom bar mounted");
++        assert!(has_key(&rt, "titlebar-title"), "centered title mounted");
++        assert!(has_key(&rt, "titlebar-minimize"), "minimize mounted");
++        assert!(has_key(&rt, "titlebar-maximize"), "maximize mounted");
++        assert!(has_key(&rt, "titlebar-close"), "close mounted");
++        rt.state.set_title_bar_mode(TitleBarMode::Native);
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "titlebar"), "native mode draws no bar");
++        rt.state.set_title_bar_mode(TitleBarMode::Hidden);
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "titlebar"), "hidden mode draws no bar");
++        rt.state.set_title_bar_mode(TitleBarMode::Custom);
++        rt.state.open_settings();
++        rt.invalidate();
++        rt.frame(0.0);
++        assert!(has_key(&rt, "settings-modal"), "settings mounted under the bar");
++        let (x, y) = rt.find("titlebar-back").expect("back present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert!(!has_key(&rt, "settings-modal"), "title-bar back closes Settings");
++    }
++
++    #[test]
++    fn general_page_titlebar_radios_switch_modes() {
++        let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
++        rt.state.title_bar_mode = TitleBarMode::Custom;
++        rt.state.apply_scene("settings-general");
++        rt.frame(0.0);
++        for _ in 0..2 { rt.frame(1.0 / 120.0); }
++        for key in ["gen-titlebar-custom", "gen-titlebar-native", "gen-titlebar-hidden", "gen-titlebar-note", "window-close-app"] {
++            assert!(has_key(&rt, key), "general page mounts {key}");
++        }
++        let (x, y) = rt.find("gen-titlebar-native").expect("native radio present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Native);
++        assert!(!has_key(&rt, "titlebar"), "native radio drops the drawn bar");
++        let (x, y) = rt.find("gen-titlebar-custom").expect("custom radio present");
++        rt.pointer_down(x, y);
++        rt.pointer_up(x, y);
++        rt.frame(0.0);
++        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Custom);
++        assert!(has_key(&rt, "titlebar"), "custom radio restores the drawn bar");
++    }
++
++    #[test]
++    fn title_bar_mode_env_parse() {
++        assert_eq!(parse_title_bar_mode("custom"), Some(TitleBarMode::Custom));
++        assert_eq!(parse_title_bar_mode(" Native "), Some(TitleBarMode::Native));
++        assert_eq!(parse_title_bar_mode("HIDDEN"), Some(TitleBarMode::Hidden));
++        assert_eq!(parse_title_bar_mode("bogus"), None);
++        assert_eq!(parse_title_bar_mode(""), None);
 +    }
 +
 +    #[test]
@@ -4716,7 +5036,7 @@ index 00000000..79f2cc16
 +
 +    #[test]
 +    fn new_scenes_mount() {
-+        for scene in ["home", "polls", "components", "sticker", "forward", "profile", "join", "picker", "edit"] {
++        for scene in ["home", "polls", "components", "sticker", "forward", "profile", "join", "picker", "edit", "titlebar", "settings-general", "settings-profile"] {
 +            let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
 +            rt.frame(0.0);
 +            rt.state.apply_scene(scene);
@@ -4733,6 +5053,9 @@ index 00000000..79f2cc16
 +                "join" => "join-server-dialog",
 +                "picker" => "composer-picker",
 +                "edit" => "edit-bar",
++                "titlebar" => "titlebar-close",
++                "settings-general" => "gen-titlebar-custom",
++                "settings-profile" => "profile-page",
 +                _ => "",
 +            };
 +            assert!(
@@ -10101,10 +10424,10 @@ index 00000000..df54e596
 +}
 diff --git a/tools/rune-shell/src/pages.rs b/tools/rune-shell/src/pages.rs
 new file mode 100644
-index 00000000..2162b11f
+index 00000000..f5f429de
 --- /dev/null
 +++ b/tools/rune-shell/src/pages.rs
-@@ -0,0 +1,1766 @@
+@@ -0,0 +1,1781 @@
 +//! Parity surfaces beyond the core shell (J25): Friends, Search/Pins,
 +//! Forum posts, Voice detail, DM profile, Thread view, and the full
 +//! 16-page Settings modal mirroring `crates/ui/src/settings.rs`.
@@ -10970,14 +11293,29 @@ index 00000000..2162b11f
 +    body
 +}
 +
-+fn general_page(_s: &App) -> El {
++fn general_page(s: &App) -> El {
 +    let mut body = col().key("general-page").w_full().gap(12.0);
 +    body = body.child(group(t("general-startup"), col().gap(2.0)
 +        .child(switch_row("gen-startup", t("general-open-at-startup"), Some(t("general-open-at-startup-description")), false, |_a: &mut App| {}))
 +        .child(hline())
 +        .child(switch_row("gen-minimized", t("general-start-minimized"), Some(t("general-start-minimized-description")), false, |_a: &mut App| {}))));
++    // Title-bar mode mirrors the egui Linux trio (`custom_title_bar` /
++    // native decorations / `hide_window_decorations`): the drawn bar toggles
++    // live, but Rune picks OS decorations at window creation, so the native
++    // frame follows the launch-time `SEREIN_RUNE_TITLEBAR` choice.
 +    body = body.child(group(t("general-window"), col().gap(2.0)
-+        .child(switch_row("gen-tray", t("general-keep-system-tray"), Some(t("general-linux-tray-description")), true, |_a: &mut App| {}))));
++        .child(radio_row("gen-titlebar-custom", t("general-custom-title-bar"), s.title_bar_mode == crate::TitleBarMode::Custom, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Custom)))
++        .child(radio_row("gen-titlebar-native", t("general-hide-title-bar"), s.title_bar_mode == crate::TitleBarMode::Native, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Native)))
++        .child(radio_row("gen-titlebar-hidden", t("general-hide-decorations"), s.title_bar_mode == crate::TitleBarMode::Hidden, |a: &mut App| a.set_title_bar_mode(crate::TitleBarMode::Hidden)))
++        .child(muted_text("The drawn bar toggles immediately; the OS frame is chosen at launch — restart with SEREIN_RUNE_TITLEBAR=custom, native or hidden to match.").key("gen-titlebar-note"))
++        .child(hline())
++        .child(switch_row("gen-tray", t("general-keep-system-tray"), Some(t("general-linux-tray-description")), true, |_a: &mut App| {}))
++        .child(hline())
++        .child(row().w_full().center_y().gap(12.0)
++            .child(body_text("Close app").truncate().grow(1.0).key("window-close-label"))
++            .child(el().key("window-close-app").radius(6.0).fill(Color::srgb(0xef5561)).px(16.0).py(8.0).center()
++                .on_press(|_a: &mut App, tx: &mut Tx| tx.close_window())
++                .child(body_text("Close Serein").color(col_strong()).key("window-close-app-label"))))));
 +    body = body.child(group(t("general-graphics"), col().gap(2.0)
 +        .child(select_row("gen-gpu", t("general-render-with"), "Automatic".into(), vec!["Automatic".into(), "High performance".into(), "Power saving".into()], |_a: &mut App, _i: usize| {}))
 +        .child(hline())

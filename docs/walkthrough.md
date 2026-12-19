@@ -13,7 +13,7 @@ Download the artifact from the latest successful `rune-nightly` run and open `wa
 
 ## Scene list
 
-The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, and inline edit.
+The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
 
 | Scene | What to look for |
 | --- | --- |
@@ -46,6 +46,9 @@ The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shel
 | `join` | Join-server flow. |
 | `picker` | Emoji/picker surface. |
 | `edit` | Inline message edit. |
+| `titlebar` | Custom 36px Serein title bar: back/forward, offline badge, centered guild title, minimize/maximize/close. Drawn in Custom mode (the default); every other scene shows it too. |
+| `settings-general` | Settings > General: title-bar mode radios (Custom / Hide Serein title bar / No title bar), launch-frame note, tray switch, and the Close app button. |
+| `settings-profile` | Settings > Profile editor, reached from the own avatar/name in the user panel. |
 
 ## Reproducing locally
 

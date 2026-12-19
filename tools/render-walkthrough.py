@@ -35,6 +35,9 @@ TITLES = {
     "join": "Join server",
     "picker": "Picker",
     "edit": "Edit message",
+    "titlebar": "Title bar",
+    "settings-general": "Settings > General (title bar)",
+    "settings-profile": "Settings > Profile",
 }
 
 

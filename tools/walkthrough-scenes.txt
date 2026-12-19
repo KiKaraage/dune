@@ -27,3 +27,6 @@ profile
 join
 picker
 edit
+titlebar
+settings-general
+settings-profile
