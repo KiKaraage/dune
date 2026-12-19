@@ -1,4 +1,4 @@
-From 54e0e0e90739aaa400f9f86008b4eecd6df50009 Mon Sep 17 00:00:00 2001
+From 4d2bcad9da6c7466afe0f244eee7ad2ef726f40f Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -13,7 +13,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/main.rs            | 3795 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
- tools/rune-shell/src/new_message.rs     |  340 ++
+ tools/rune-shell/src/new_message.rs     |  333 ++
  tools/rune-shell/src/onboarding.rs      |  676 ++++
  tools/rune-shell/src/outgoing.rs        | 1302 ++++++++
  tools/rune-shell/src/overlays.rs        |  935 ++++++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 ++++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 13800 insertions(+)
+ 16 files changed, 13793 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -6831,10 +6831,10 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/new_message.rs b/tools/rune-shell/src/new_message.rs
 new file mode 100644
-index 00000000..cfd1180e
+index 00000000..35a21aa6
 --- /dev/null
 +++ b/tools/rune-shell/src/new_message.rs
-@@ -0,0 +1,340 @@
+@@ -0,0 +1,333 @@
 +//! New Message / group-recipient picker (egui `new_message.rs` parity).
 +//!
 +//! A bounded friend picker for starting a 1:1 DM or a group DM, and for adding
@@ -7058,14 +7058,7 @@ index 00000000..cfd1180e
 +            && (selected || selected_count < MAX_GROUP_RECIPIENTS);
 +        list = list.child(friend_row(s, user, selected, enabled));
 +    }
-+    card = card.child(
-+        col()
-+            .key("new-message-results")
-+            .w_full()
-+            .gap(4.0)
-+            .child(muted_text(t("new-message-results-label")).key("new-message-results-label"))
-+            .child(list),
-+    );
++    card = card.child(list);
 +    card = card.child(
 +        row()
 +            .w_full()
@@ -7128,7 +7121,7 @@ index 00000000..cfd1180e
 +        } else if self.new_message_selected.len() < MAX_GROUP_RECIPIENTS {
 +            self.new_message_selected.push(user);
 +        } else {
-+            self.new_message_error = Some(t("new-message-group-full"));
++            self.new_message_error = Some(t("group-add-full"));
 +        }
 +        self.new_message_error = None;
 +        self.core.revision += 1;
@@ -7162,7 +7155,7 @@ index 00000000..cfd1180e
 +        };
 +
 +        if self.new_message_selected.len() != 1 {
-+            self.new_message_error = Some(t("new-message-select-one"));
++            self.new_message_error = Some(t("new-message-hint"));
 +            return;
 +        }
 +        let user = self.new_message_selected[0];
