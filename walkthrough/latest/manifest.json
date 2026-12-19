@@ -1,0 +1,321 @@
+{
+  "schema": "dune-walkthrough-v1",
+  "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
+  "source_commit": "6f60accb742a14e6f0cae8e88fa1d7b669c527e5",
+  "run_id": "50501779369",
+  "repo": "KiKaraage/dune",
+  "binary": {
+    "path": "serein",
+    "sha256": "f9650fcdcb4c7017b94e9443c098200db252e6eeed15154f0b4a8edb10dc4b88",
+    "bytes": 37911360
+  },
+  "capture": {
+    "engine": "rune-headless",
+    "size": "1280x800",
+    "scale": 1,
+    "theme": "dark",
+    "fps": 30,
+    "frames": 60,
+    "flags": [
+      "--scene",
+      "--size",
+      "--scale",
+      "--theme",
+      "--settle",
+      "--snap",
+      "--video"
+    ]
+  },
+  "generated_at": "2026-12-19T15:21:02.156541+00:00",
+  "host": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+  "scenes": [
+    {
+      "scene": "channels",
+      "png": "channels.png",
+      "mp4": "channels.mp4",
+      "png_bytes": 141408,
+      "mp4_bytes": 68588,
+      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
+      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+    },
+    {
+      "scene": "settings",
+      "png": "settings.png",
+      "mp4": "settings.mp4",
+      "png_bytes": 92959,
+      "mp4_bytes": 41235,
+      "png_sha256": "096fa52ee3af05e2c285deb0d7f78fa505b5d2c4833423dc7f9e875a764fd86e",
+      "mp4_sha256": "09e015c2517448d4dbcac95bed5021112222c56feb46bb78c523b72ac508d9a1"
+    },
+    {
+      "scene": "server-menu",
+      "png": "server-menu.png",
+      "mp4": "server-menu.mp4",
+      "png_bytes": 141573,
+      "mp4_bytes": 69161,
+      "png_sha256": "8c79731fed0f024521c7400aa956f45fc81cf89989b483e3fff7868f63ab0750",
+      "mp4_sha256": "e15c5f27898509f3c4bbde78672f4ee51b34b5bed7d82c1a2451567768597ed1"
+    },
+    {
+      "scene": "server-settings",
+      "png": "server-settings.png",
+      "mp4": "server-settings.mp4",
+      "png_bytes": 76536,
+      "mp4_bytes": 38227,
+      "png_sha256": "c0268277399c4ce9e926e9e882c6a01c50af5bdc29b1f71d534541f9c5ad99ad",
+      "mp4_sha256": "e786301b3c9ece6b96c94177cec4ae83b4ab4045bf8dba7402f53dfa95f1f81d"
+    },
+    {
+      "scene": "server-notifications",
+      "png": "server-notifications.png",
+      "mp4": "server-notifications.mp4",
+      "png_bytes": 124503,
+      "mp4_bytes": 54525,
+      "png_sha256": "27a4e37b2eb284d7a1703f8e54318f8adc7e4919513ccf134599b5ef023411c9",
+      "mp4_sha256": "5598ff62806050eea4466685e38bab8213b19df13ffc503ab8d38423783367a0"
+    },
+    {
+      "scene": "server-privacy",
+      "png": "server-privacy.png",
+      "mp4": "server-privacy.mp4",
+      "png_bytes": 125473,
+      "mp4_bytes": 57767,
+      "png_sha256": "1d2b3bb269fd87a5537f281aaae93be18b124315a93abd9e1f5e744158e2bb45",
+      "mp4_sha256": "bdb831f7f24141bbf6a953bc42896445052a5dd78c47950d6baf7e6dce464015"
+    },
+    {
+      "scene": "server-leave",
+      "png": "server-leave.png",
+      "mp4": "server-leave.mp4",
+      "png_bytes": 122686,
+      "mp4_bytes": 57189,
+      "png_sha256": "d02af50df83eb1f1809d99ba302f24b8b476afa7a88602c00507e8cece0359a3",
+      "mp4_sha256": "f482b8cfe05ae445d357891f29675bf729b1225d1a79c1f5b913abd96a8831b4"
+    },
+    {
+      "scene": "server-invite",
+      "png": "server-invite.png",
+      "mp4": "server-invite.mp4",
+      "png_bytes": 123304,
+      "mp4_bytes": 54195,
+      "png_sha256": "b4de71309f9f67590d5645be07d9953a84ce0086942fa37560c70969414c3406",
+      "mp4_sha256": "070d124eb7ae113e5542c81bc17dd9982be93dafedd0699779ae88d0f51a3d62"
+    },
+    {
+      "scene": "server-invite-settings",
+      "png": "server-invite-settings.png",
+      "mp4": "server-invite-settings.mp4",
+      "png_bytes": 118781,
+      "mp4_bytes": 55136,
+      "png_sha256": "fac8e33f5539d0c77722921ddb5831de36a86adb20c3a1125fa31642057d36ef",
+      "mp4_sha256": "01cdb8d29978b62bafae1ca262d326745db22a49b484ae49681940f438f419ae"
+    },
+    {
+      "scene": "thread-create",
+      "png": "thread-create.png",
+      "mp4": "thread-create.mp4",
+      "png_bytes": 119635,
+      "mp4_bytes": 56384,
+      "png_sha256": "ceec47da72c7cfece51971d58d3969000a581d1ce2e6b7bad78b9ee68095130d",
+      "mp4_sha256": "e4b6044a268e905a2fe1ef8ba091ccb95ec6b55daca16c05f39f19550c505059"
+    },
+    {
+      "scene": "new-message",
+      "png": "new-message.png",
+      "mp4": "new-message.mp4",
+      "png_bytes": 135423,
+      "mp4_bytes": 55417,
+      "png_sha256": "9bccc7974dc517ff63238eaae714a41d9616a757dce47c8f79e67f094921b009",
+      "mp4_sha256": "5f7cc484eb91d6c0fef9b2dab5d14fbb1482dfb77576400eb7d68bad79360845"
+    },
+    {
+      "scene": "onboarding",
+      "png": "onboarding.png",
+      "mp4": "onboarding.mp4",
+      "png_bytes": 118534,
+      "mp4_bytes": 53324,
+      "png_sha256": "b18b56b5b178046167ab0192879ba93d891b6ed97d458b172aef81f17f210eef",
+      "mp4_sha256": "db50fb018dc1dff7cee6d79c00be1a267eab057c4320809d0b4f7b395066d07a"
+    },
+    {
+      "scene": "menu",
+      "png": "menu.png",
+      "mp4": "menu.mp4",
+      "png_bytes": 141408,
+      "mp4_bytes": 68588,
+      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
+      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+    },
+    {
+      "scene": "spoiler",
+      "png": "spoiler.png",
+      "mp4": "spoiler.mp4",
+      "png_bytes": 141408,
+      "mp4_bytes": 68588,
+      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
+      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+    },
+    {
+      "scene": "voice",
+      "png": "voice.png",
+      "mp4": "voice.mp4",
+      "png_bytes": 73487,
+      "mp4_bytes": 32536,
+      "png_sha256": "5353220670caadb668fb697824270bfe450f110b454a697e289b9ec509a6a62c",
+      "mp4_sha256": "a198b2bd6eaf3b98580105e9f350a18240dd87368d8c05e127d6e78c10bab414"
+    },
+    {
+      "scene": "call",
+      "png": "call.png",
+      "mp4": "call.mp4",
+      "png_bytes": 70726,
+      "mp4_bytes": 33140,
+      "png_sha256": "fef36efc760d995b9fb0c057a51f0339f206a415560701f24360a3a495ad2cc5",
+      "mp4_sha256": "122f7628b25908d57b5ce9921abc4adc15db1474a9d76f241d532f45d5617c56"
+    },
+    {
+      "scene": "forum",
+      "png": "forum.png",
+      "mp4": "forum.mp4",
+      "png_bytes": 90250,
+      "mp4_bytes": 43123,
+      "png_sha256": "5e6b8ddde43f753069f46574281d2c1b8d60ad12a0d932bbe2c2d030629647a9",
+      "mp4_sha256": "4dbea7006548930503b91eb9d8935d4cd55bf995285f4c9882363181711dd3c4"
+    },
+    {
+      "scene": "search",
+      "png": "search.png",
+      "mp4": "search.mp4",
+      "png_bytes": 68812,
+      "mp4_bytes": 31159,
+      "png_sha256": "ec62ccab3b6ff0f483f3c904592f94909e21947b53b23204a87f4efa33a02a68",
+      "mp4_sha256": "a83b3def290e1fb2e6fe64c202cc2817efa89fca672b4c1545889a9e36728c27"
+    },
+    {
+      "scene": "friends",
+      "png": "friends.png",
+      "mp4": "friends.mp4",
+      "png_bytes": 66782,
+      "mp4_bytes": 31039,
+      "png_sha256": "327cb7640981ab397e73bc17a472faf185cd14000fd6769c7a0bce70e586baec",
+      "mp4_sha256": "396c8166fc0138027beb87971a70ca5ddb3ab1ed153180c569ab61ed114d7bb7"
+    },
+    {
+      "scene": "thread",
+      "png": "thread.png",
+      "mp4": "thread.mp4",
+      "png_bytes": 151739,
+      "mp4_bytes": 73435,
+      "png_sha256": "86068c7d4fa1ca91c47ea9c8dca37e847da54d1b223122104b209a9aca3ef3fc",
+      "mp4_sha256": "2995cdcddceede0da850e8ff8156e15622f1bd652887c211a337ce08cb8f2923"
+    },
+    {
+      "scene": "home",
+      "png": "home.png",
+      "mp4": "home.mp4",
+      "png_bytes": 56263,
+      "mp4_bytes": 26020,
+      "png_sha256": "4d550bb8bacf3fb7b66abda8224e13b6017aa197eda00120ce0061e611deedba",
+      "mp4_sha256": "1ac1a7c205bdb1fadf6f0a62f3edda106be97fd67c50eec703494aae97cb309c"
+    },
+    {
+      "scene": "polls",
+      "png": "polls.png",
+      "mp4": "polls.mp4",
+      "png_bytes": 156214,
+      "mp4_bytes": 74378,
+      "png_sha256": "412c33b9335cf27d8e5695e4ab653ce10739710760d2b81b76d9a3951689ef5f",
+      "mp4_sha256": "e8861178b4c887cb60861ec79dee9a99ed41fa0f7135ddee6a190181c6fd73a4"
+    },
+    {
+      "scene": "components",
+      "png": "components.png",
+      "mp4": "components.mp4",
+      "png_bytes": 157204,
+      "mp4_bytes": 75964,
+      "png_sha256": "1a2c4654a30467aa5ffc8acb1ab287b4605c158f4f9d50eefbc8c43a56117d99",
+      "mp4_sha256": "312db6d594521b7db8b0a3c1a76d09a4320960f4ea7726dbe791bfad46bf950a"
+    },
+    {
+      "scene": "sticker",
+      "png": "sticker.png",
+      "mp4": "sticker.mp4",
+      "png_bytes": 82896,
+      "mp4_bytes": 37935,
+      "png_sha256": "e81b57479688812168fcfaa4d94ce8daf50dbab9f2ca7ea20f4bca314fd368ac",
+      "mp4_sha256": "bf2d21087a369a02a4772434246244507dfc4301cc55578461d226ac560517ef"
+    },
+    {
+      "scene": "forward",
+      "png": "forward.png",
+      "mp4": "forward.mp4",
+      "png_bytes": 146296,
+      "mp4_bytes": 62834,
+      "png_sha256": "34c861376c5c1de5a2c02210d5ed2ac68d5c2ea00a759e28a1e6ec59e81a838d",
+      "mp4_sha256": "8931f7128e32dae4ca223387b824fe91b637762eab2657a0772414eeffe7de0f"
+    },
+    {
+      "scene": "profile",
+      "png": "profile.png",
+      "mp4": "profile.mp4",
+      "png_bytes": 144551,
+      "mp4_bytes": 70586,
+      "png_sha256": "22c29f9ef378bd1bf3afdad4e202799ca6b9029924f65fc2f0f0358ce6f04239",
+      "mp4_sha256": "7e2123bb6884b90bdbffee96b412c193b6afb87dcf2cbf5e64731f3c427e32dc"
+    },
+    {
+      "scene": "join",
+      "png": "join.png",
+      "mp4": "join.mp4",
+      "png_bytes": 110511,
+      "mp4_bytes": 51100,
+      "png_sha256": "c79782e0c7385814208001557215cfe3e52c4b0347cde7a162e7654e362b6df5",
+      "mp4_sha256": "1d9ce084a997c687068768ccfb8d417fc3327392e9bcdf8081f6d64b8b768a52"
+    },
+    {
+      "scene": "picker",
+      "png": "picker.png",
+      "mp4": "picker.mp4",
+      "png_bytes": 182976,
+      "mp4_bytes": 91176,
+      "png_sha256": "6eaa95ce164cac088d5501d5a8ef91d6536ef9671d5d0c54c33f2b7c6c8605dc",
+      "mp4_sha256": "fb23b65eb37ef3dcd2f7a1a117e947535405efce0f705ada46e3e53e74d70e30"
+    },
+    {
+      "scene": "edit",
+      "png": "edit.png",
+      "mp4": "edit.mp4",
+      "png_bytes": 147490,
+      "mp4_bytes": 72337,
+      "png_sha256": "ef85a52f1e741ce8306021de3da4a886faeda78d67b5768da75a0f2b84f5c518",
+      "mp4_sha256": "3e003a25f0e0466827fc36d92029df6a45d96ddc35c810c9c553fb77e16e1f3e"
+    },
+    {
+      "scene": "titlebar",
+      "png": "titlebar.png",
+      "mp4": "titlebar.mp4",
+      "png_bytes": 141408,
+      "mp4_bytes": 68588,
+      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
+      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+    },
+    {
+      "scene": "settings-general",
+      "png": "settings-general.png",
+      "mp4": "settings-general.mp4",
+      "png_bytes": 116374,
+      "mp4_bytes": 57776,
+      "png_sha256": "486a70a823c419a57f140133a9129613f33a4afae96d03cdb86ec9aa667f83ae",
+      "mp4_sha256": "23aa757affea0a427255c7d87da371f9c35e047e8251694d152c4a18d29fa161"
+    },
+    {
+      "scene": "settings-profile",
+      "png": "settings-profile.png",
+      "mp4": "settings-profile.mp4",
+      "png_bytes": 69420,
+      "mp4_bytes": 30669,
+      "png_sha256": "b7e366216af37149e46835a8d2382d7e800b08175d0d1df509cc8fb53273d87a",
+      "mp4_sha256": "84c49e092c9307a3ae9e3519a5cd9e040e5dafa0370b601712f85c76231d7eaf"
+    }
+  ]
+}

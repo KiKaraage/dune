@@ -1,0 +1,12 @@
+rune: duplicate sibling key "settings-group" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/general-page": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "settings-group#dupN"
+rune: duplicate sibling key "card-divider" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/general-page/settings-group/settings-card/#0": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "card-divider#dupN"
+rune: 1 frames at 60 fps, gpu init 0.2 ms, first frame 15.36 ms, frame cpu mean 15.357 ms p50 15.357 p95 15.357 max 15.357, 913 instances
+rune: frame cpu p99 15.357 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 162, glyphs 857
+rune: duplicate sibling key "settings-group" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/general-page": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "settings-group#dupN"
+rune: duplicate sibling key "card-divider" under "shell-root/window-root/window-body/settings-modal/settings-content/settings-scroll/general-page/settings-group/settings-card/#0": first at unknown (build with debug assertions for source locations), again at unknown (build with debug assertions for source locations); give siblings unique keys; the later one is renamed "card-divider#dupN"
+rune: wrote walkout/settings-general.mp4 (60 frames at 30 fps)
+rune: 60 frames in 0.33 s wall (182.5 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.2 ms, first frame 14.22 ms, frame cpu mean 2.038 ms p50 1.595 p95 3.750 max 14.216, 913 instances
+rune: frame cpu p99 3.891 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 1.591 p95 3.625 ms), layout nodes 162, glyphs 857
