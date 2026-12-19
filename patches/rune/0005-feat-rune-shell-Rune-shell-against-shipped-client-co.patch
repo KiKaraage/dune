@@ -1,4 +1,4 @@
-From 19fa3822d7dd326e1fc70b090c28bb2eb1ec169e Mon Sep 17 00:00:00 2001
+From f933a4943044f1ced3a3bc72e590d86f412cdbce Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -13,7 +13,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/main.rs            | 3795 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 +++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
- tools/rune-shell/src/new_message.rs     |  337 ++
+ tools/rune-shell/src/new_message.rs     |  340 ++
  tools/rune-shell/src/onboarding.rs      |  676 ++++
  tools/rune-shell/src/outgoing.rs        | 1302 ++++++++
  tools/rune-shell/src/overlays.rs        |  935 ++++++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 ++++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 13797 insertions(+)
+ 16 files changed, 13800 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -6831,10 +6831,10 @@ index 00000000..eab81caa
 +}
 diff --git a/tools/rune-shell/src/new_message.rs b/tools/rune-shell/src/new_message.rs
 new file mode 100644
-index 00000000..2470a532
+index 00000000..519cb94d
 --- /dev/null
 +++ b/tools/rune-shell/src/new_message.rs
-@@ -0,0 +1,337 @@
+@@ -0,0 +1,340 @@
 +//! New Message / group-recipient picker (egui `new_message.rs` parity).
 +//!
 +//! A bounded friend picker for starting a 1:1 DM or a group DM, and for adding
@@ -7142,7 +7142,10 @@ index 00000000..2470a532
 +            let cmd = if self.new_message_selected.len() == 1 {
 +                let user = self.new_message_selected[0];
 +                match self.core.friend(user) {
-+                    Some(friend) => self.core.open_user_dm(friend),
++                    Some(friend) => {
++                        let friend = friend.clone();
++                        self.core.open_user_dm(&friend)
++                    }
 +                    None => None,
 +                }
 +            } else {
