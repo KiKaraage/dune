@@ -188,12 +188,6 @@ fn col_text() -> Color {
 fn col_strong() -> Color {
 	themed(0xededef, 0xf0f3fa, 0xededf2)
 }
-fn col_link() -> Color {
-	themed(0x54abff, 0x63b1ff, 0x5aa8ff)
-}
-pub(crate) fn col_skeleton() -> Color {
-	col_muted().alpha(0.22)
-}
 
 // Shared dimensions from the egui shell (notifications.rs / lib.rs /
 // categories.rs): rail 64 with 40pt tiles, sidebar default 236 clamped
@@ -380,7 +374,6 @@ impl Default for Page {
 struct EditState {
 	channel: model::Id,
 	message: model::Id,
-	original: String,
 	draft: TextEdit,
 }
 
@@ -495,7 +488,6 @@ struct App {
 	spoiler_media_style: model::SpoilerMediaStyle,
 	show_hidden_channels: bool,
 	hide_blocked: bool,
-	hide_ignored: bool,
 	convert_emoticons: bool,
 	/// Send-time rewrites and author display (#1487 parity).
 	send_time_timestamps: bool,
@@ -728,7 +720,6 @@ impl App {
 			spoiler_media_style: model::SpoilerMediaStyle::default(),
 			show_hidden_channels: false,
 			hide_blocked: false,
-			hide_ignored: false,
 			convert_emoticons: true,
 			send_time_timestamps: false,
 			text_replace_rules: Vec::new(),
@@ -1142,7 +1133,6 @@ impl App {
 		self.edit = Some(EditState {
 			channel,
 			message,
-			original: content,
 			draft,
 		});
 		self.delete_prompt = None;
@@ -4643,7 +4633,6 @@ mod tests {
 		assert_eq!(RendererMode::Only.cpu_first(), rune::CpuFirst::Only);
 	}
 
-	#[test]
 	#[test]
 	fn new_message_modal_mounts() {
 		let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));

@@ -926,7 +926,7 @@ pub fn sync_component_modal(a: &mut App) {
 	}
 }
 
-fn bind_field(component: &model::Component, key: String, idx: usize, path: Vec<usize>) -> El {
+fn bind_field(component: &model::Component, key: String, idx: usize, _path: Vec<usize>) -> El {
 	let kind = component.kind;
 	let label = component
 		.label

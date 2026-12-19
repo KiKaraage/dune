@@ -75,11 +75,7 @@ strip = "symbols"
 opt-level = 3
 [profile.release.package.rune-paint]
 opt-level = 3
-[profile.release.package.rune-taffy]
-opt-level = 3
-[profile.release.package.zeno]
-opt-level = 3
-[profile.release.package.blake3]
-opt-level = 3
-[profile.release.package.rune-tiny-skia-path]
-opt-level = 3
+
+# The other upstream leaf-pin specs (rune-taffy, zeno, blake3,
+# rune-tiny-skia-path) do not exist in this shell's dependency graph and
+# only emit profile-package-spec warnings.

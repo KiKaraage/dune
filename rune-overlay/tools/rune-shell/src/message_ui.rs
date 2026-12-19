@@ -474,7 +474,7 @@ pub fn edit_bar(s: &App) -> Option<El> {
 }
 
 /// Reaction chips for one message; clicking a chip toggles the reaction.
-pub fn reaction_row(s: &App, message: &model::Message) -> Option<El> {
+pub fn reaction_row(_s: &App, message: &model::Message) -> Option<El> {
 	let reactions = message.reactions.as_ref()?;
 	if reactions.is_empty() {
 		return None;
