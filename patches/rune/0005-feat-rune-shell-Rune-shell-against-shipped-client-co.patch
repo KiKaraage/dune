@@ -1,4 +1,4 @@
-From 2435821e879fcba06402f5668789c8e5c1e3fc0d Mon Sep 17 00:00:00 2001
+From 49f3fc6a45eec32a549b3bb3502066b17e883952 Mon Sep 17 00:00:00 2001
 From: Serein Rune patchgen <rune@localhost>
 Date: Fri, 18 Dec 2026 07:07:32 +0000
 Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
@@ -10,7 +10,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/emoticons.rs       |  118 +
  tools/rune-shell/src/extensions_ui.rs   |  146 +
  tools/rune-shell/src/i18n.rs            |  252 ++
- tools/rune-shell/src/main.rs            | 4118 +++++++++++++++++++++++
+ tools/rune-shell/src/main.rs            | 4128 +++++++++++++++++++++++
  tools/rune-shell/src/markdown.rs        | 1091 ++++++
  tools/rune-shell/src/message_ui.rs      |  837 +++++
  tools/rune-shell/src/new_message.rs     |  333 ++
@@ -21,7 +21,7 @@ Subject: [PATCH 5/6] feat(rune-shell): Rune shell against shipped client-core
  tools/rune-shell/src/server_invite.rs   |  583 ++++
  tools/rune-shell/src/server_settings.rs | 1268 +++++++
  tools/rune-shell/src/thread_create.rs   |  188 ++
- 16 files changed, 14131 insertions(+)
+ 16 files changed, 14141 insertions(+)
  create mode 100644 tools/rune-shell/Cargo.toml
  create mode 100644 tools/rune-shell/src/composer.rs
  create mode 100644 tools/rune-shell/src/emoticons.rs
@@ -1090,10 +1090,10 @@ index 00000000..533b4842
 +}
 diff --git a/tools/rune-shell/src/main.rs b/tools/rune-shell/src/main.rs
 new file mode 100644
-index 00000000..010dd2a5
+index 00000000..f6b232ac
 --- /dev/null
 +++ b/tools/rune-shell/src/main.rs
-@@ -0,0 +1,4118 @@
+@@ -0,0 +1,4128 @@
 +//! Milestone-2 shell for the Serein egui -> Rune port (docs/rune-ui-rfc.md,
 +//! journal J5-J8).
 +//!
@@ -4554,12 +4554,17 @@ index 00000000..010dd2a5
 +        assert!((header[0] - main_x).abs() < 0.5, "header starts at main pane {header:?}");
 +        assert!((header[2] - (1120.0 - main_x)).abs() < 0.5, "header spans main pane width {header:?}");
 +        assert!((conv[0] - main_x).abs() < 0.5, "conversation abuts sidebar");
-+        assert!((conv[1] - 49.0).abs() < 1.0 && (conv[3] - 711.0).abs() < 1.0, "conversation below header {conv:?}");
++        // The custom title bar (36px) sits above the shell; the navigation
++        // columns fill the body below it, header 49px into the body.
++        let bar = rect_of(&rt, "titlebar").expect("titlebar");
++        let body_y = bar[1] + bar[3];
++        let body_h = 760.0 - body_y;
++        assert!((conv[1] - (body_y + 49.0)).abs() < 1.0 && (conv[3] - (body_h - 49.0)).abs() < 1.0, "conversation below header {conv:?}");
 +        assert!((members[0] - (conv[0] + conv[2])).abs() < 0.5, "members abut conversation");
 +        assert!((members[0] + members[2] - 1120.0).abs() < 0.5, "members reach right edge");
-+        assert!((members[1] - 49.0).abs() < 1.0 && (members[3] - 711.0).abs() < 1.0, "members below header {members:?}");
++        assert!((members[1] - (body_y + 49.0)).abs() < 1.0 && (members[3] - (body_h - 49.0)).abs() < 1.0, "members below header {members:?}");
 +        for r in [rail, sidebar] {
-+            assert!((r[3] - 760.0).abs() < 0.5, "navigation full height: {r:?}");
++            assert!((r[3] - body_h).abs() < 0.5, "navigation full body height: {r:?}");
 +        }
 +        // Demo members seeded so the right column is not dead space.
 +        let people = rt.elements().iter().filter(|e| e.key.as_deref().is_some_and(|k| k.starts_with("member-") && !k.starts_with("member-avatar"))).count();
@@ -4658,15 +4663,18 @@ index 00000000..010dd2a5
 +        rt.state.set_title_bar_mode(TitleBarMode::Native);
 +        rt.invalidate();
 +        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert!(!has_key(&rt, "titlebar"), "native mode draws no bar");
 +        rt.state.set_title_bar_mode(TitleBarMode::Hidden);
 +        rt.invalidate();
 +        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert!(!has_key(&rt, "titlebar"), "hidden mode draws no bar");
 +        rt.state.set_title_bar_mode(TitleBarMode::Custom);
 +        rt.state.open_settings();
 +        rt.invalidate();
 +        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert!(has_key(&rt, "settings-modal"), "settings mounted under the bar");
 +        let (x, y) = rt.find("titlebar-back").expect("back present");
 +        rt.pointer_down(x, y);
@@ -4689,12 +4697,14 @@ index 00000000..010dd2a5
 +        rt.pointer_down(x, y);
 +        rt.pointer_up(x, y);
 +        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Native);
 +        assert!(!has_key(&rt, "titlebar"), "native radio drops the drawn bar");
 +        let (x, y) = rt.find("gen-titlebar-custom").expect("custom radio present");
 +        rt.pointer_down(x, y);
 +        rt.pointer_up(x, y);
 +        rt.frame(0.0);
++        for _ in 0..3 { rt.frame(1.0 / 120.0); }
 +        assert_eq!(rt.state.title_bar_mode, TitleBarMode::Custom);
 +        assert!(has_key(&rt, "titlebar"), "custom radio restores the drawn bar");
 +    }
