@@ -5658,3 +5658,8 @@ rune-font-default-hanken = Hanken Grotesk (default)
 rune-font-inter-variable = Inter Variable
 rune-font-custom-label = Custom installed font
 rune-font-current = Current: { $family }
+
+# Rune shell renderer setting (Settings > General).
+general-renderer-auto = Automatic
+general-renderer-gpu = Hardware GPU
+general-renderer-cpu = CPU / Software

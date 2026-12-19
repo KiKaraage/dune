@@ -2015,6 +2015,25 @@ fn general_page(s: &App) -> El {
 				],
 				|_a: &mut App, _i: usize| {},
 			))
+			.child(radio_row(
+				"gen-renderer-auto",
+				t("general-renderer-auto"),
+				s.renderer_mode == crate::RendererMode::Auto,
+				|a: &mut App| a.set_renderer_mode(crate::RendererMode::Auto),
+			))
+			.child(radio_row(
+				"gen-renderer-gpu",
+				t("general-renderer-gpu"),
+				s.renderer_mode == crate::RendererMode::Gpu,
+				|a: &mut App| a.set_renderer_mode(crate::RendererMode::Gpu),
+			))
+			.child(radio_row(
+				"gen-renderer-cpu",
+				t("general-renderer-cpu"),
+				s.renderer_mode == crate::RendererMode::Only,
+				|a: &mut App| a.set_renderer_mode(crate::RendererMode::Only),
+			))
+			.child(muted_text("Restart Serein to apply; the renderer is chosen before the window/GPU is initialized.").w_full().wrap().key("gen-renderer-note"))
 			.child(hline())
 			.child(select_row(
 				"gen-api",

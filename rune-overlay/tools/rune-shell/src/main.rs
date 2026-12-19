@@ -277,6 +277,84 @@ fn initial_title_bar_mode() -> TitleBarMode {
 		.unwrap_or_default()
 }
 
+/// Renderer selection, persisted in the app config and applied before the
+/// Rune window/renderer is created (Settings > General > Graphics).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum RendererMode {
+	/// Hardware when available, CPU/software otherwise (Rune `Auto`).
+	#[default]
+	Auto,
+	/// Prefer the hardware/GPU path (Rune `Gpu`).
+	Gpu,
+	/// Force the CPU painter/software path (Rune `Only`).
+	Only,
+}
+
+impl RendererMode {
+	fn parse(raw: &str) -> Option<Self> {
+		match raw.trim().to_ascii_lowercase().as_str() {
+			"auto" => Some(Self::Auto),
+			"gpu" | "hardware" | "hardware-gpu" => Some(Self::Gpu),
+			"only" | "cpu" | "cpu-software" | "software" => Some(Self::Only),
+			_ => None,
+		}
+	}
+
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::Auto => "auto",
+			Self::Gpu => "gpu",
+			Self::Only => "only",
+		}
+	}
+
+	fn cpu_first(self) -> rune::CpuFirst {
+		match self {
+			Self::Auto => rune::CpuFirst::Auto,
+			Self::Gpu => rune::CpuFirst::Gpu,
+			Self::Only => rune::CpuFirst::Only,
+		}
+	}
+}
+
+/// Per-app config file: `$XDG_CONFIG_HOME/cz.viceverse.serein/renderer`
+/// (Flatpak sets XDG_CONFIG_HOME to the app config dir) or
+/// `$HOME/.config/cz.viceverse.serein/renderer`. Missing/invalid => Auto.
+/// `SEREIN_RUNE_RENDERER` is a test/debug launch override; the persisted
+/// setting remains the config file.
+fn renderer_config_path() -> Option<std::path::PathBuf> {
+	let base = std::env::var_os("XDG_CONFIG_HOME")
+		.filter(|p| !p.is_empty())
+		.map(std::path::PathBuf::from)
+		.or_else(|| {
+			std::env::var_os("HOME")
+				.map(|h| std::path::PathBuf::from(h).join(".config"))
+		})?;
+	Some(base.join("cz.viceverse.serein").join("renderer"))
+}
+
+fn load_renderer_mode() -> RendererMode {
+	if let Ok(raw) = std::env::var("SEREIN_RUNE_RENDERER") {
+		if let Some(mode) = RendererMode::parse(&raw) {
+			return mode;
+		}
+	}
+	renderer_config_path()
+		.and_then(|path| std::fs::read_to_string(path).ok())
+		.and_then(|raw| RendererMode::parse(&raw))
+		.unwrap_or_default()
+}
+
+fn save_renderer_mode(mode: RendererMode) -> std::io::Result<()> {
+	let Some(path) = renderer_config_path() else {
+		return Ok(());
+	};
+	if let Some(parent) = path.parent() {
+		std::fs::create_dir_all(parent)?;
+	}
+	std::fs::write(path, format!("{}\n", mode.as_str()))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Page {
 	/// Rail + channels page (narrow mode) / sidebar context (wide mode).
@@ -437,6 +515,9 @@ struct App {
 	settings_query_edit: TextEdit,
 	/// Title-bar mode (Settings > General); the OS frame follows at launch.
 	title_bar_mode: TitleBarMode,
+	/// Renderer mode (Settings > General); applied at next launch before the
+	/// Rune window/renderer is created.
+	renderer_mode: RendererMode,
 	/// Messaging-permissions sub-tab + guild scope.
 	msgperm_guild: Option<model::Id>,
 	/// Friends tab: 0 Online, 1 All, 2 Pending, 3 Blocked, 4 Add.
@@ -664,6 +745,7 @@ impl App {
 			settings_query: String::new(),
 			settings_query_edit: TextEdit::new(""),
 			title_bar_mode: initial_title_bar_mode(),
+			renderer_mode: load_renderer_mode(),
 			msgperm_guild: None,
 			friends_tab: 0,
 			friends_query: String::new(),
@@ -1293,6 +1375,12 @@ impl App {
 
 	fn set_title_bar_mode(&mut self, mode: TitleBarMode) {
 		self.title_bar_mode = mode;
+		self.core.revision += 1;
+	}
+
+	fn set_renderer_mode(&mut self, mode: RendererMode) {
+		self.renderer_mode = mode;
+		let _ = save_renderer_mode(mode);
 		self.core.revision += 1;
 	}
 
@@ -4056,7 +4144,10 @@ fn main() {
 	// Flatpak app id (egui parity: `.with_app_id("cz.viceverse.serein")`),
 	// or shells cannot associate the window with the exported desktop
 	// entry/icon and it never registers on the taskbar.
-	let app = rune::App::new(spec).app_id("cz.viceverse.serein");
+	let renderer = load_renderer_mode();
+	let app = rune::App::new(spec)
+		.app_id("cz.viceverse.serein")
+		.cpu_first(renderer.cpu_first());
 	match initial_title_bar_mode() {
 		TitleBarMode::Native => app.run(),
 		TitleBarMode::Custom | TitleBarMode::Hidden => app
@@ -4528,6 +4619,28 @@ mod tests {
 		assert_eq!(parse_title_bar_mode("HIDDEN"), Some(TitleBarMode::Hidden));
 		assert_eq!(parse_title_bar_mode("bogus"), None);
 		assert_eq!(parse_title_bar_mode(""), None);
+	}
+
+	#[test]
+	fn renderer_mode_parse_round_trip_and_default() {
+		assert_eq!(RendererMode::default(), RendererMode::Auto);
+		assert_eq!(RendererMode::parse("auto"), Some(RendererMode::Auto));
+		assert_eq!(RendererMode::parse("hardware"), Some(RendererMode::Gpu));
+		assert_eq!(RendererMode::parse("gpu"), Some(RendererMode::Gpu));
+		assert_eq!(RendererMode::parse("cpu"), Some(RendererMode::Only));
+		assert_eq!(RendererMode::parse("software"), Some(RendererMode::Only));
+		assert_eq!(RendererMode::parse(" only "), Some(RendererMode::Only));
+		assert_eq!(RendererMode::parse("bogus"), None);
+		for mode in [RendererMode::Auto, RendererMode::Gpu, RendererMode::Only] {
+			assert_eq!(RendererMode::parse(mode.as_str()), Some(mode));
+		}
+	}
+
+	#[test]
+	fn renderer_mode_maps_to_rune_cpu_first() {
+		assert_eq!(RendererMode::Auto.cpu_first(), rune::CpuFirst::Auto);
+		assert_eq!(RendererMode::Gpu.cpu_first(), rune::CpuFirst::Gpu);
+		assert_eq!(RendererMode::Only.cpu_first(), rune::CpuFirst::Only);
 	}
 
 	#[test]
