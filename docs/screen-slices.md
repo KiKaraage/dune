@@ -75,7 +75,7 @@ such as "Server settings are §8" stay valid when the body is reordered.
 ## Rune shell port status (overlay M1 + follow-ups)
 
 The rest of this document inventories the **egui** UI. This section records the
-Rune shell port on `setup/rune-nightly` (canonical overlay `rune-overlay`, the
+Rune shell port on `main` (canonical overlay `rune-overlay`, the
 `0001`–`0007` patch series is archived, and M1 is a follow-up) so the audit
 gaps are not misread as "not started". The shell is a preview/prototype
 port against the shipped `client_core` seam: commands are drained and logged,
@@ -143,18 +143,14 @@ Ported and wired:
   uses id-0 for new tags; integrations are webhooks-only (no app editor or
   follows); no full egui parity.
 
-**Flatpak Vulkan/resize fix (Slice A).** The reported Flatpak resize hang on
-the Chromebook/crosvm Intel + Virtio-GPU setup correlates with the runtime
-Mesa/Vulkan loader probing and initializing the AMD radv/radeon ICD
-(`vdrm_device_connect` / `amdgpu` failures) even though Rune reports the Intel
-Virtio GPU. The Flatpak manifest now pins the confirmed Intel ICD by default:
-`VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json`. The
-tarball/native build is unchanged. This default is intentionally Intel-only
-for the reported hardware; override per user with
-`flatpak override --user --env=VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/<your>.json cz.viceverse.serein`
-(or `--unset-env VK_ICD_FILENAMES` to fall back to the runtime defaults) or use
-the tarball. The in-app Renderer setting (applied at next launch) selects
-Rune's CPU-first/GPU path; CPU mode uses Rune's CpuPainter.
+- **Flatpak Vulkan/resize fix**: the Flatpak pins the confirmed Intel Vulkan
+  ICD by default to work around the radv/amd probe stall; the tarball/native
+  build is unchanged. See [Flatpak Vulkan/resize](flatpak-vulkan-resize.md)
+  for the root cause, limitation, and per-user override/reset.
+- **Renderer setting**: Settings > General > Graphics exposes Automatic
+  (default), Hardware GPU, and CPU/Software, persisted and applied at next
+  launch via Rune's `CpuFirst`. See [Renderer setting](renderer-setting.md)
+  for semantics, persistence, and Flatpak interaction.
 
 Prototype or absent (do not treat the egui checklist as ported):
 

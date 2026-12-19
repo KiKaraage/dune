@@ -1240,3 +1240,22 @@ the `rune-walkthrough` artifact and force-updates an orphan
 PNGs, MP4s, logs, and manifest. The branch is a rolling latest snapshot, not a
 per-run history archive; CI artifacts remain the per-run retention. The
 checked-in `docs/walkthrough.md` points readers at the branch.
+
+### J37 — 2026-12-19: file-overlay workflow, archived patches, M1 channel dialog
+
+Replaced the git-am patch series with a base-hashed file overlay in
+`rune-overlay/` (`base`, `manifest.tsv`, apply/gen scripts, drift check).
+Archived `0001`–`0007` under `patches/archive/rune/`; removed the CI
+lockfile-regeneration job (the lockfile is an overlay file) and switched the
+workflow to apply the overlay, commit it with fonts (Flatpak `git ls-files`),
+test, and build. `tools/gen-rune-overlay.sh` regenerates from a source
+checkout; `tools/apply-rune-overlay.sh` fails closed on upstream drift. New
+files need manifest rows; fonts stay a separate CI copy. M1 channel dialog:
+create/edit/duplicate/delete, Overview/Permissions/Integrations, permission
+editor, delete confirm, integrations handback, reset/discard, generation
+reset; 9 targeted `channel_dialog` tests pass, the full shell suite is
+70/70, and an overlay-applied clean `fb2faa47` tree matched the canonical
+tree and passed the 9 dialog tests.
+
+**CI result.** Run `50494018570` is green on both lanes plus walkthrough and
+publish-walkthrough.

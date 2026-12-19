@@ -24,3 +24,12 @@ tarball and a Flatpak.
 
 See `rune-overlay/README.md` for the overlay format and
 `patches/archive/rune/README.md` for the archived series.
+
+## Documentation
+
+- [CI and overlay workflow](docs/ci-overlay-workflow.md)
+- [Flatpak Vulkan/resize](docs/flatpak-vulkan-resize.md)
+- [Renderer setting](docs/renderer-setting.md)
+- [Testing/UI pitfalls](docs/testing-pitfalls.md)
+- [Screen slices](docs/screen-slices.md)
+- [Rune port journal](docs/rune-port-journal.md)

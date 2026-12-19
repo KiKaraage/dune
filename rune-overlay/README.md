@@ -37,6 +37,22 @@ the given paths) and writes the manifest/base. It preserves this `README.md`
 and clears previously generated entries. Keep `assets/fonts` out: fonts are
 static assets copied by CI separately, and build outputs are ignored.
 
+## Operations
+
+- The dune overlay is canonical; `serein-rune` (if present) is only a
+  regeneration mirror. Do not regenerate from a stale mirror.
+- New files need a `manifest.tsv` row (`-` for new); editing an existing file
+  does not change the manifest. The applier fails closed on upstream drift
+  unless `--allow-drift`.
+- Fonts are separate CI assets, not in the manifest. CI applies the overlay,
+  commits it with the fonts (Flatpak uses `git ls-files`), then tests/builds.
+- See [CI and overlay workflow](../docs/ci-overlay-workflow.md) for the
+  one-slice-per-CI-loop rules, commit identity, no-local-Cargo rule, and run
+  timings. Flatpak/renderer details:
+  [Flatpak Vulkan/resize](../docs/flatpak-vulkan-resize.md),
+  [Renderer setting](../docs/renderer-setting.md),
+  [testing pitfalls](../docs/testing-pitfalls.md).
+
 ## M1 status
 
 The Channel dialog (M1) is in the overlay: create/edit/duplicate/delete channel
