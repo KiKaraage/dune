@@ -5423,11 +5423,6 @@ mod tests {
 				}
 			}
 		}
-		for m in app.core.timeline.iter_mut() {
-			if m.author.id == Id(2) {
-				m.author.webhook = true;
-			}
-		}
 		profile_viewer::open(&mut app, Id(2));
 		assert!(app.profile_viewer.is_none(), "webhook must not open viewer");
 	}
