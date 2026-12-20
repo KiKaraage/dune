@@ -56,7 +56,10 @@ pub(super) fn parse_result(body: &str, capability: &str) -> Option<Result<Soluti
 	}
 	let payload = body.strip_prefix(capability)?;
 	Some(if let Some(value) = payload.strip_prefix("verified:") {
-		Ok(Solution::new(value.to_owned()).ok_or("Verification expired. Please try again.")?)
+		match Solution::new(value.to_owned()) {
+			Some(solution) => Ok(solution),
+			None => Err("Verification expired. Please try again."),
+		}
 	} else {
 		Err(match payload {
 			"cancelled:" => "Verification cancelled.",
@@ -90,7 +93,7 @@ pub(crate) fn verification_storage_domains(
 }
 
 #[cfg(target_os = "linux")]
-pub(super) fn ensure_gtk_application_id() {
+pub(crate) fn ensure_gtk_application_id() {
 	static INIT: std::sync::Once = std::sync::Once::new();
 	INIT.call_once(|| {
 		use gtk4::gio::prelude::ApplicationExt;
@@ -106,7 +109,7 @@ pub(super) fn ensure_gtk_application_id() {
 }
 
 #[cfg(target_os = "linux")]
-pub(super) fn ensure_webkit_locale() -> Result<(), &'static str> {
+pub(crate) fn ensure_webkit_locale() -> Result<(), &'static str> {
 	let flatpak = std::path::Path::new("/.flatpak-info").is_file()
 		|| std::env::var_os("FLATPAK_ID").is_some();
 	if flatpak && !gtk4::glib::charset().0 {

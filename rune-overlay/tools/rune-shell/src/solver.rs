@@ -7,7 +7,7 @@
 //! of hanging (Open Discord remains the fallback).
 
 use crate::App;
-use client_core::{Command, captcha::Verification};
+use client_core::captcha::Verification;
 
 /// Owned solver view (Linux only for now).
 pub struct Solver {
@@ -46,11 +46,15 @@ impl Solver {
 		}
 		if !allowed
 			|| !a.verification_ui.active
-			|| self
-				.view
-				.as_ref()
-				.is_some_and(|(generation, flow)| scope != Some((*generation, *flow)))
-		{
+			|| self.view.as_ref().is_some_and(|slot| {
+				let (generation, flow) = match slot {
+					#[cfg(target_os = "linux")]
+					(generation, flow, _) => (*generation, *flow),
+					#[cfg(not(target_os = "linux"))]
+					(generation, flow) => (*generation, *flow),
+				};
+				scope != Some((generation, flow))
+			}) {
 			self.close();
 		}
 		let start = a.verification_ui.bounds.is_some()

@@ -1,5 +1,8 @@
 //! A temporary ephemeral GTK4/WebKit6 window for human-operated verification.
-use super::captcha::{PAGE, Proxy, page, parse_result, verification_storage_domains};
+use super::captcha::{
+	PAGE, Proxy, ensure_gtk_application_id, ensure_webkit_locale, hcaptcha_origin, page,
+	parse_result, verification_storage_domains,
+};
 use client_core::captcha::{Challenge, Solution};
 use std::{
 	cell::{Cell, RefCell},
@@ -65,8 +68,8 @@ impl CaptchaView {
 		wake: impl Fn() + Send + Sync + 'static,
 	) -> Result<Self, &'static str> {
 		gtk4::init().map_err(|_| "Linux verification window unavailable.")?;
-		super::ensure_webkit_locale()?;
-		super::ensure_gtk_application_id();
+		crate::captcha::ensure_webkit_locale()?;
+		crate::captcha::ensure_gtk_application_id();
 		let (capability, captcha_script, html) = page(challenge, dark)?;
 		let script = include_str!("captcha_assets/captcha-linux-bridge.js")
 			.replace("__SEREIN_CAPTCHA_CAPABILITY__", &capability)
@@ -325,5 +328,5 @@ impl Drop for CaptchaView {
 }
 
 fn allowed_frame(value: &str) -> bool {
-	value == PAGE || super::hcaptcha_origin(value)
+	value == PAGE || hcaptcha_origin(value)
 }

@@ -412,9 +412,9 @@ mod tests {
 		let mut app = App::demo();
 		app.core = fixture();
 		assert!(sync(&mut app), "new challenge installs panel state");
-		assert_eq!(
-			app.verification_ui.verification,
-			app.core.verification().map(|(v, _)| v)
+		assert!(
+			app.verification_ui.verification == app.core.verification().map(|(v, _)| v),
+			"panel mirrors the pending challenge"
 		);
 		assert!(!app.verification_ui.active);
 		cancel(&mut app);

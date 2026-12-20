@@ -671,6 +671,15 @@ impl App {
 
 	/// Current own-presence snapshot incl. the custom-status deadline
 	/// (upstream `presence_snapshot` parity).
+	/// Advance the captcha solver (J50 poll): takes the solver out so
+	/// its sync can borrow `App` for resume/cancel without aliasing.
+	fn poll_solver(&mut self) -> bool {
+		let mut solver = std::mem::take(&mut self.solver);
+		let changed = solver.sync(self);
+		self.solver = solver;
+		changed
+	}
+
 	fn presence_snapshot(&self) -> model::OwnPresence {
 		model::OwnPresence {
 			expires_at_ms: self.own_presence_expires,
@@ -4415,7 +4424,7 @@ fn main() {
 			let mut changed = a.drain_host_events();
 			changed |= a.sync_own_presence();
 			changed |= verification::sync(a);
-			changed |= a.solver.sync(a);
+			changed |= a.poll_solver();
 			changed |= onboarding::sync(a);
 			changed |= channel_dialog::sync(a);
 			let before = a.component_modal.as_ref().map(|d| d.modal.id);
