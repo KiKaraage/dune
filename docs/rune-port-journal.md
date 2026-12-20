@@ -1373,3 +1373,20 @@ fingerprint mismatch is understood; the Flatpak build remains ~8–9m cold.
 The Rune pin PR #1 (`2c94f103`) is still open for owner review/merge; main
 still pins `974a6c17` until then. The Flatpak revert is independent of the
 pin branch.
+
+### J43 — 2026-12-20: Flatpak/tarball parallelization — measured slower, reverted
+
+The pinned lane ran the tarball and Flatpak build sequentially (12m26s; Flatpak
+7m30s). `d9695a1` started the Flatpak build in a detached session before the
+tarball, ran both concurrently, and gated the job on the Flatpak exit code and
+elapsed via `/tmp` files in a wait step. Run `50558624654` was green but pinned
+took 13m38s: the concurrent cargo builds contend for CPU and slow the Flatpak
+build more than the tarball overlaps. Reverted in `abe5d9e`; the workflow
+content matches the previously validated no-cache sequential run
+`50556987508` (12m26s pinned), so the revert carries `[skip ci]`.
+
+Cleanup in the same pass: deleted the stale `walkthrough-latest` branch (the
+workflow now publishes to `main`/`walkthrough/latest/`, and the docs say the
+old branch is obsolete). The walkthrough scene list and `docs/walkthrough.md`
+table are in sync (32/32); the General renderer setting is documented in
+`docs/screen-slices.md` but is intentionally not a new walkthrough scene.
