@@ -1569,7 +1569,7 @@ impl App {
 		match name {
 			"channels" => self.page = Page::Channels,
 			"channel-dialog" => {
-				let channel = self.core.selected.unwrap_or(Id(20));
+				let channel = self.core.selected.unwrap_or(model::Id(20));
 				channel_dialog::open(self, channel, channel_dialog::Kind::Edit);
 			}
 			"home" => {
