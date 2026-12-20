@@ -233,8 +233,13 @@ fn secret_service_absence() -> CredentialError {
 		"org.kde.kwalletd5",
 	];
 	if std::env::var("DBUS_SESSION_BUS_ADDRESS").is_err() {
-		let runtime = std::env::var("XDG_RUNTIME_DIR")
-			.unwrap_or_else(|| format!("/run/user/{}", effective_uid()));
+		// No bus address known and no runtime dir to probe: absence
+		// cannot be proven without an unsafe geteuid, so treat the
+		// store as unavailable rather than absent.
+		let runtime = match std::env::var("XDG_RUNTIME_DIR") {
+			Ok(v) if !v.is_empty() => v,
+			_ => return CredentialError::Unavailable,
+		};
 		match std::fs::symlink_metadata(Path::new(&runtime).join("bus")) {
 			Err(e) if e.kind() == std::io::ErrorKind::NotFound => return CredentialError::NoStore,
 			Err(_) => return CredentialError::Unavailable,
@@ -261,17 +266,6 @@ fn secret_service_absence() -> CredentialError {
 	} else {
 		CredentialError::NoStore
 	}
-}
-
-#[cfg(target_os = "linux")]
-#[allow(unsafe_code)]
-fn effective_uid() -> u32 {
-	unsafe extern "C" {
-		fn geteuid() -> u32;
-	}
-	// SAFETY: POSIX geteuid takes no arguments and always returns the
-	// effective user ID.
-	unsafe { geteuid() }
 }
 
 /// KWallet often is not D-Bus activatable under the Secret Service name;

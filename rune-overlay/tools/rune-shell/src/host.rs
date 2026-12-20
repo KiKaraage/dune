@@ -321,8 +321,6 @@ impl Host {
 				emit_event(&send, &typing_send, Envelope { generation, event })
 			})
 		};
-		let emit = Arc::new(emit);
-
 		let task = runtime.spawn(async move {
 			let result = async {
 				discord_api::ensure_build_number().await;
@@ -359,7 +357,7 @@ impl Host {
 
 				let (member_send, member_receive) = watch::channel(None);
 				let (voice_send, voice_receive) = mpsc::channel::<client_core::voice::Command>(8);
-				let (activity_send, activity_receive) = watch::channel(None);
+				let (activity_send, activity_receive) = watch::channel(Vec::new());
 				let (member_query_send, member_query_receive) = watch::channel([None, None]);
 				let (spotify_tx, spotify_rx) = watch::channel(None);
 				let (afk_tx, afk_rx) = watch::channel(false);

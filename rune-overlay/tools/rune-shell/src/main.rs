@@ -624,14 +624,15 @@ impl App {
 	/// Drain pending host events into the core (poll callback, J47).
 	/// Returns true when anything changed.
 	fn drain_host_events(&mut self) -> bool {
-		let Some(host) = &mut self.host else {
+		let generation = self.core.generation;
+		let Some(mut host) = self.host.take() else {
 			return false;
 		};
 		let mut changed = false;
 		for _ in 0..client_core::EVENT_SLOTS {
 			match host.events.try_recv() {
 				Ok(envelope) => {
-					if envelope.generation == self.core.generation {
+					if envelope.generation == generation {
 						self.core.apply(envelope);
 						changed = true;
 					}
@@ -643,7 +644,7 @@ impl App {
 		for _ in 0..8 {
 			match host.typing.try_recv() {
 				Ok(envelope) => {
-					if envelope.generation == self.core.generation {
+					if envelope.generation == generation {
 						self.core.apply(envelope);
 						changed = true;
 					}
@@ -651,10 +652,12 @@ impl App {
 				Err(_) => break,
 			}
 		}
-		if let Some(failure) = *host.terminal.borrow() {
+		let failure = *host.terminal.borrow();
+		if let Some(failure) = failure {
 			self.notify(failure.label());
-			self.host = None;
 			changed = true;
+		} else {
+			self.host = Some(host);
 		}
 		changed
 	}
