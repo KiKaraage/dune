@@ -510,69 +510,69 @@ impl Host {
 								continue;
 							}
 							if matches!(command, Command::GifFavorites { .. }) {
-								gif_favorites = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								gif_favorites = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::GifFavorites { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::EmojiFrecency { .. }) {
-								emoji_frecency = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								emoji_frecency = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::EmojiFrecency { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::ApplicationCommands { .. }) {
-								application_commands = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								application_commands = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::ApplicationCommands { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::StickerPacks | Command::Sticker(_)) {
 								let packs = matches!(command, Command::StickerPacks);
-								let task = spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								let task = spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::StickerPacks(Err(f)) | Event::Sticker { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None });
 								if packs { sticker_packs = Some(task); } else { sticker_detail = Some(task); }
 								continue;
 							}
 							if matches!(command, Command::Gifs { .. }) {
-								gifs = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								gifs = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::Gifs { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::Search { .. } | Command::Pins { .. } | Command::Archives { .. }) {
-								search = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								search = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::Search { result: Err(f), .. } | Event::Archives { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::Reactions(client_core::reactions::Command::Read { .. })) {
-								reaction_read = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								reaction_read = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::Reactions(client_core::reactions::Event::Read { result: Err(f), .. }) if f.ends_session() => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::ThreadPreview { .. }) {
-								thread_preview = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								thread_preview = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::ThreadPreview { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::Invite { .. }) {
-								invite = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								invite = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::Invite { result: Err(f), .. } if f.ends_session() => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::StreamPreview { .. }) {
-								stream_preview = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								stream_preview = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::StreamPreview { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(&command, Command::UserAction { action: client_core::user_actions::Action::LoadNote(_), .. }) {
-								profile_note = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								profile_note = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::UserAction(client_core::user_actions::Event::NoteLoaded { result: Err(f), .. }) if f.ends_session() => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::Profile { .. }) {
-								profile = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								profile = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::Profile { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
 							if matches!(command, Command::GuildTagProfile { .. }) {
-								guild_tag = Some(spawn_read(runtime, api.clone(), emit.clone(), finished.clone(), command,
+								guild_tag = Some(spawn_read(&runtime, api.clone(), emit.clone(), finished.clone(), command,
 									|event: &Event| match event { Event::GuildTagProfile { result: Err(f), .. } if f.ends_session() && *f != Failure::Capacity => Some(*f), _ => None }));
 								continue;
 							}
