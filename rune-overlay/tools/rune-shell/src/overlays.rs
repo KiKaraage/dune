@@ -1813,7 +1813,7 @@ pub fn account_menu_dialog(s: &App) -> El {
 	// Custom status section mirrors the upstream editor: live preview
 	// name, bounded single-line input, Clear-after choice, validity
 	// notice, Apply/Clear footer.
-	let draft_trimmed = s.custom_status_draft.text().trim().to_owned();
+	let draft_trimmed = s.custom_status_draft.text.trim().to_owned();
 	let probe = model::OwnPresence {
 		status,
 		custom_status: draft_trimmed.clone(),
@@ -1853,7 +1853,7 @@ pub fn account_menu_dialog(s: &App) -> El {
 					.on_edit(|a: &mut App| &mut a.custom_status_draft),
 			),
 	);
-	let used = s.custom_status_draft.text().chars().count();
+	let used = s.custom_status_draft.text.chars().count();
 	editor = editor.child(muted_text(format!("{used}/128")).key("custom-status-count"));
 	editor = editor.child(
 		muted_text(t("account-menu-custom-status-editor-clear-after"))

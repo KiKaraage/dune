@@ -674,7 +674,7 @@ impl App {
 		if !presence.custom_status.is_empty() && !presence.valid() {
 			return;
 		}
-		if self.custom_status_draft.text() == self.own_presence.custom_status {
+		if self.custom_status_draft.text == self.own_presence.custom_status {
 			self.custom_status_draft = TextEdit::new(presence.custom_status.clone());
 			self.custom_status_clear_after = clear_after_nearest(presence.expires_at_ms);
 		}
@@ -763,7 +763,7 @@ impl App {
 	/// Apply the custom-status draft (upstream `custom_status_actions`
 	/// Apply): trims, sets/clears the deadline, marks changed.
 	fn apply_custom_status(&mut self) {
-		let draft = self.custom_status_draft.text().trim().to_owned();
+		let draft = self.custom_status_draft.text.trim().to_owned();
 		let probe = model::OwnPresence {
 			status: self.own_presence.status,
 			custom_status: draft.clone(),

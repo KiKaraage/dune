@@ -371,7 +371,7 @@ impl Host {
 							true
 						});
 						let _ =
-							account_presence_send.send_replace(chosen.clone());
+							account_presence_send.send_replace(Some(chosen.clone()));
 					}
 					None => {
 						let _ = presence_send.send_if_modified(|slot| {
@@ -394,7 +394,7 @@ impl Host {
 				// `_presence_edits` binding.
 				let _presence_sync = {
 					let sync = PresenceSync {
-						identity: identity_send.clone(),
+						identity: identity.clone(),
 						api: api.clone(),
 						edits: presence_edit_events,
 						remote_changed: presence_changed.clone(),
