@@ -1568,6 +1568,10 @@ impl App {
 	fn apply_scene(&mut self, name: &str) {
 		match name {
 			"channels" => self.page = Page::Channels,
+			"channel-dialog" => {
+				let channel = self.core.selected.unwrap_or(Id(20));
+				channel_dialog::open(self, channel, channel_dialog::Kind::Edit);
+			}
 			"home" => {
 				self.home = true;
 				self.page = Page::Friends;
@@ -3947,6 +3951,7 @@ fn main() {
 		families: (fonts::HANKEN, fonts::MONO),
 		scenes: &[
 			("channels", |s| s.apply_scene("channels")),
+			("channel-dialog", |s| s.apply_scene("channel-dialog")),
 			("settings", |s| s.apply_scene("settings")),
 			("titlebar", |s| s.apply_scene("titlebar")),
 			("settings-general", |s| s.apply_scene("settings-general")),

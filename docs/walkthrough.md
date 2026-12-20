@@ -13,11 +13,12 @@ Download the artifact from the latest successful `rune-nightly` run and open `wa
 
 ## Scene list
 
-The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
+The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, the channel settings/Edit Channel dialog, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
 
 | Scene | What to look for |
 | --- | --- |
 | `channels` | Demo guild, channel rail, grouped timeline, composer, and member pane at the default width. |
+| `channel-dialog` | Edit Channel settings dialog (M1) opened for the selected/demo channel: Overview/Permissions/Integrations pages sharing one draft, with unsaved-change guards on close. |
 | `settings` | 16-page user settings shell, two-pane modal, nav, and representative controls. |
 | `server-menu` | Server context menu with notification/privacy/leave/invite entries. |
 | `server-settings` | Ten-page server settings shell and navigation. |
@@ -64,6 +65,6 @@ The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--l
 
 ## Next additions
 
-When the channel settings / Edit Channel modal lands, add its scene(s) to `tools/walkthrough-scenes.txt` and the table above; the check script will fail if the manifest order drifts. The same pattern applies to the profile edit, search filters, verification, New Message/group picker, media viewer, and moderation/contact slices.
+The channel settings / Edit Channel modal now has a `channel-dialog` scene. The same pattern applies to the profile edit, search filters, verification, New Message/group picker, media viewer, and moderation/contact slices.
 
 The `walkthrough` job is intentionally non-gating for product behavior: it fails if capture or bundle validation breaks, so a missing scene or a zero-byte media file is visible, but it does not assert visual pixels.
