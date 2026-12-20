@@ -323,7 +323,7 @@ impl Host {
 			})
 		};
 		let expiry_for_task = expiry.clone();
-		let task = runtime.spawn(async move {
+		let task = runtime.clone().spawn(async move {
 			let result = async {
 				discord_api::ensure_build_number().await;
 				let api = Arc::new(
