@@ -51,6 +51,12 @@ jobs:
           persist-credentials: false
           path: serein
 
+      - name: Install Linux build dependencies
+        working-directory: serein
+        run: |
+          sudo bash packaging/linux/install-build-deps.sh
+          sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
+
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.100.1
