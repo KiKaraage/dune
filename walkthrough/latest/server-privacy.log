@@ -1,8 +1,8 @@
-rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 29.66 ms, frame cpu mean 29.662 ms p50 29.662 p95 29.662 max 29.662, 1330 instances
-rune: frame cpu p99 29.662 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 27.86 ms, frame cpu mean 27.857 ms p50 27.857 p95 27.857 max 27.857, 1330 instances
+rune: frame cpu p99 27.857 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
 rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 257, glyphs 1233
 rune: wrote walkout/server-privacy.mp4 (60 frames at 30 fps)
-rune: 60 frames in 0.51 s wall (118.1 frames/s)
-rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 28.62 ms, frame cpu mean 2.888 ms p50 2.351 p95 5.020 max 28.624, 1330 instances
-rune: frame cpu p99 10.030 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
-rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 2.285 p95 4.597 ms), layout nodes 257, glyphs 1233
+rune: 60 frames in 0.44 s wall (135.0 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 27.02 ms, frame cpu mean 2.859 ms p50 2.085 p95 5.543 max 27.017, 1330 instances
+rune: frame cpu p99 6.295 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 2.080 p95 5.161 ms), layout nodes 257, glyphs 1233
