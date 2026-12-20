@@ -30,6 +30,13 @@ client-core = { path = "../../crates/client-core" }
 model = { path = "../../crates/model" }
 test-support = { path = "../../crates/test-support" }
 extensions = { path = "../../crates/extensions" }
+# Real mode (J47): headless host executes commands (gateway + REST).
+discord-api = { path = "../../crates/discord-api" }
+btls = "=0.5.6"
+discord-gateway = { path = "../../crates/discord-gateway" }
+discord-protocol = { path = "../../crates/discord-protocol" }
+tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs"] }
+platform = { path = "../../crates/platform" }
 # Local-time formatting for the #1487 send-time timestamp conversion parity.
 time = { version = "=0.3.55", features = ["local-offset"] }
 pulldown-cmark = { version = "=0.13.6", default-features = false }

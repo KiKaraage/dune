@@ -1437,3 +1437,29 @@ honest placeholders. Webhook users never open it (egui gate). Esc/close
 dismisses. Walkthrough scene `profile-viewer` added (34 scenes).
 Deferred: anchored popover, mutual rows, guild-tag popout, image
 viewer, profile actions beyond the docked card.
+
+### J47 — 2026-12-20: real mode — headless host + saved-login restore
+
+The shell now executes real commands instead of demo-only: a headless
+host (`host.rs`) mirrors upstream `connection.rs` (gateway task via
+`discord-gateway::run_with_activity_recovery`, ordered write queue
+behind the typing fence, replaceable per-kind read tasks, reliable
+byte-budgeted event queue) minus egui, game/spotify/activity loops,
+uploads and voice media (voice answered with the upstream
+disconnected failure until a media slice lands). `drain()` forwards to
+the host and rejects through `core.command_rejected` on a full queue;
+the Rune `poll` callback drains envelopes (generation-fenced) into
+`core.apply`.
+
+Boot is real-by-default: `App::boot` restores a saved login through
+`platform::load_session` (production flavor; `SEREIN_DATA_DIR` honored,
+plaintext dir configured first), starts `State::default()` +
+`Authenticating` + the host, and falls back to demo when no login
+exists or `SEREIN_RUNE_REAL=0|demo` is set. Presence before identify
+adopts the account-status read or identifies invisible. Deps:
+`discord-api`, `discord-gateway`, `discord-protocol`, `platform`,
+`tokio`, `btls` (pinned `=0.5.6` mirroring upstream); shell lockfile
+extended with the upstream-lock closure (Rune git deps untouched).
+Deferred: development-flavor login entry, presence edits, uploads,
+voice media, token-refresh persistence, StartupCache/local-store
+restore, login UI.

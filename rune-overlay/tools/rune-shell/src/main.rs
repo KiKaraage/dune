@@ -33,6 +33,7 @@ mod channel_dialog;
 mod composer;
 mod emoticons;
 mod extensions_ui;
+mod host;
 mod i18n;
 mod markdown;
 mod message_ui;
@@ -322,8 +323,7 @@ fn renderer_config_path() -> Option<std::path::PathBuf> {
 		.filter(|p| !p.is_empty())
 		.map(std::path::PathBuf::from)
 		.or_else(|| {
-			std::env::var_os("HOME")
-				.map(|h| std::path::PathBuf::from(h).join(".config"))
+			std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config"))
 		})?;
 	Some(base.join("cz.viceverse.serein").join("renderer"))
 }
@@ -403,9 +403,13 @@ struct App {
 	/// Synthetic pill artwork cache (bounded by item count; real decoding
 	/// is the media lane). Keyed by pill id.
 	pill_images: std::collections::HashMap<String, Pixels>,
-	/// Bounded log of drained `Command`s (debug surface until the desktop
-	/// shell executes them); newest last, capped by item count.
+	/// Bounded log of drained `Command`s (debug surface); newest last,
+	/// capped by item count. In real mode commands are also forwarded to
+	/// the headless host (`host` field, J47).
 	command_log: Vec<String>,
+	/// Real-mode headless host (J47): executes commands against Discord.
+	/// `None` in demo mode (the default when no saved login is found).
+	host: Option<host::Host>,
 	menu_for: Option<model::Id>,
 	/// Row under the pointer (hover toolbar anchor, spike 6 pattern).
 	hovered: Option<model::Id>,
@@ -577,6 +581,83 @@ impl App {
 		Self::seeded(test_support::chat_demo_state())
 	}
 
+	/// Boot factory (J47): real mode when a saved login exists and
+	/// `SEREIN_RUNE_REAL` is not `0`/`demo`; demo otherwise. The login is
+	/// restored through the same platform store the egui app writes
+	/// (prod flavor first, then the `development-data` flavor), the
+	/// headless host is started, and the UI state begins unauthenticated
+	/// until the gateway READY lands. No login ⇒ demo (unchanged).
+	fn boot() -> Self {
+		if std::env::var("SEREIN_RUNE_REAL").is_ok_and(|v| {
+			let v = v.trim().to_ascii_lowercase();
+			v == "0" || v == "demo" || v == "false"
+		}) {
+			return Self::demo();
+		}
+		let Some((secret, hint)) = crate::host::restore_saved_login() else {
+			return Self::demo();
+		};
+		let mut core = client_core::State::default();
+		core.generation += 1;
+		core.auth = client_core::auth::AuthState::Authenticating;
+		core.status = "Connecting to Discord…";
+		let generation = core.generation;
+		let mut app = Self::seeded(core);
+		match crate::host::start_host(secret, generation, hint) {
+			Some(host) => {
+				app.host = Some(host);
+				app
+			}
+			None => {
+				// Host runtime failed to build; fall back to demo so the
+				// shell still opens (notice explains in real mode).
+				let mut demo = Self::demo();
+				demo.notify(
+					"Saved login found but the connection host failed to start; showing demo data.",
+				);
+				demo
+			}
+		}
+	}
+
+	/// Drain pending host events into the core (poll callback, J47).
+	/// Returns true when anything changed.
+	fn drain_host_events(&mut self) -> bool {
+		let Some(host) = &mut self.host else {
+			return false;
+		};
+		let mut changed = false;
+		for _ in 0..client_core::EVENT_SLOTS {
+			match host.events.try_recv() {
+				Ok(envelope) => {
+					if envelope.generation == self.core.generation {
+						self.core.apply(envelope);
+						changed = true;
+					}
+				}
+				Err(_) => break,
+			}
+		}
+		// Typing signals are ephemeral; drain a bounded batch too.
+		for _ in 0..8 {
+			match host.typing.try_recv() {
+				Ok(envelope) => {
+					if envelope.generation == self.core.generation {
+						self.core.apply(envelope);
+						changed = true;
+					}
+				}
+				Err(_) => break,
+			}
+		}
+		if let Some(failure) = *host.terminal.borrow() {
+			self.notify(failure.label());
+			self.host = None;
+			changed = true;
+		}
+		changed
+	}
+
 	fn seeded(mut core: client_core::State) -> Self {
 		// Synthetic member list for the demo landing (the shipped demo
 		// fixture seeds none, which left a dead empty column at wide
@@ -665,6 +746,7 @@ impl App {
 			draft: TextEdit::new("").rich(),
 			pill_images: std::collections::HashMap::new(),
 			command_log: Vec::new(),
+			host: None,
 			menu_for: None,
 			hovered: None,
 			revealed: Vec::new(),
@@ -793,6 +875,18 @@ impl App {
 			self.command_log.push(label.to_owned());
 			if self.command_log.len() > 32 {
 				self.command_log.remove(0);
+			}
+			// Real mode (J47): forward to the headless host executor.
+			// try_send hands the command back on Full/Closed, so recover
+			// it and reject through the core (upstream parity).
+			if let Some(host) = &self.host {
+				match host.commands.try_send(cmd) {
+					Ok(()) => {}
+					Err(tokio::sync::mpsc::error::TrySendError::Full(cmd))
+					| Err(tokio::sync::mpsc::error::TrySendError::Closed(cmd)) => {
+						self.core.command_rejected(cmd);
+					}
+				}
 			}
 		}
 	}
@@ -4001,7 +4095,8 @@ fn main() {
 			("edit", |s| s.apply_scene("edit")),
 		],
 		poll: Some(|a: &mut App, _t: f64, _tx: &mut Tx| {
-			let mut changed = onboarding::sync(a);
+			let mut changed = a.drain_host_events();
+			changed |= onboarding::sync(a);
 			changed |= channel_dialog::sync(a);
 			let before = a.component_modal.as_ref().map(|d| d.modal.id);
 			overlays::sync_component_modal(a);
@@ -4141,7 +4236,7 @@ fn main() {
 				false
 			}
 		}),
-		..AppSpec::new("Serein (Rune shell)", (1120.0, 760.0), App::demo, view)
+		..AppSpec::new("Serein (Rune shell)", (1120.0, 760.0), App::boot, view)
 	};
 	// Linux decorations are chosen when the window is created: Native
 	// launches decorated with no Rune titlebar; Custom/Hidden launch under
