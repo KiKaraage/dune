@@ -37,6 +37,12 @@ discord-gateway = { path = "../../crates/discord-gateway" }
 discord-protocol = { path = "../../crates/discord-protocol" }
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs"] }
 platform = { path = "../../crates/platform" }
+# wasmi family pin (J47): a fresh resolve otherwise drifts the helper
+# crates to 2.0.6 while wasmi stays 2.0.4. Exact deps keep the shipped
+# lockfile's set. Remove only when wasmi itself moves past 2.0.4.
+wasmi_core = "=2.0.4"
+wasmi_ir = "=2.0.4"
+wasmi_collections = "=2.0.4"
 # Local-time formatting for the #1487 send-time timestamp conversion parity.
 time = { version = "=0.3.55", features = ["local-offset"] }
 pulldown-cmark = { version = "=0.13.6", default-features = false }
@@ -60,12 +66,6 @@ wreq = { git = "https://github.com/0x676e67/wreq", rev = "cd76bcdf1307153de289d3
 btls = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
 btls-sys = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
 tokio-btls = { git = "https://github.com/0x676e67/btls", rev = "129887582a538b8f4dcf371d15c953335312ca37" }
-# wasmi family pin (J47): a fresh resolve otherwise drifts the helper
-# crates to 2.0.6 while wasmi stays 2.0.4. Exact pins keep the shipped
-# lockfile's set. Remove only when wasmi itself moves past 2.0.4.
-wasmi_core = "=2.0.4"
-wasmi_ir = "=2.0.4"
-wasmi_collections = "=2.0.4"
 
 # Release profile mirrors upstream Rune's workspace release profile
 # (opt-level = "s", lto = "thin", codegen-units = 1, strip = "symbols"),
