@@ -1405,3 +1405,23 @@ the state/report) and its Rune compare is the full `974a6c17...1eb32f6e`
 it supersedes #1 and that merging it (closing #1) moves main to `1eb32f6e`.
 No auto-merge; the owner reviews/merges. The next run after #2 merges will
 diff from the recorded opencode commit.
+
+### J45 — 2026-12-20: overlay base bump for upstream merges (locale drift)
+
+Upstream Serein merged several PRs after the overlay base `fb2faa47`
+(#1527 tray, #1541 docs, #1548 presence, #1549 media, #1539 nickname
+menu, #1553 full-date locale strings, #1552 thread starter, #1550
+focus ring, #1547 voice decode). The `latest` canary failed closed at
+`apply-rune-overlay.sh`: PR #1553 added a 33-line `date-*` block
+(`local_time.rs`) to all 15 locale files; the overlay's own 17-line
+Rune block is appended at EOF in each, so the two changes are
+disjoint (upstream inserts around line 1700–1850, overlay appends at
+EOF) and merge cleanly 3-way.
+
+Refreshed: `rune-overlay/base` `fb2faa47` → `4aec6f72` (upstream
+`main` at refresh time), the 15 locale files now carry
+upstream-plus-Rune-block, and `manifest.tsv` base hashes updated to
+the `4aec6f72` blob hashes (`# source:` notes the refresh; full
+canonical-tree regen still pending). No other overlay files changed
+upstream in the range. Owner merged the upstream PRs; no
+`--allow-drift` used.
