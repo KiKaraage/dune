@@ -25,6 +25,7 @@ components
 sticker
 forward
 profile
+profile-viewer
 join
 picker
 edit

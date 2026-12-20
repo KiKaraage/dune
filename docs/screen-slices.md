@@ -60,7 +60,7 @@ list. Work these milestones in order, one commit plus one CI loop each.
 | Milestone | Slice(s) | Why it is next | Status |
 | --- | --- | --- | --- |
 | M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Was the largest audit gap and channel-scoped (distinct from the already ported server settings); the shell's channel menu is only copy-link/archive/mute/close | done in the Rune shell (M1 overlay); the egui app still lacks it |
-| M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Settings > Profile editor is ported (global name/bio/pronouns + save); the full viewer/popover with Board/Activity/Friends/Servers and profile actions is not | partial: editor ported, viewer/popover queued |
+| M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Settings > Profile editor is ported (global name/bio/pronouns + save); the full viewer/popover with Board/Activity/Friends/Servers and profile actions is not | partial: editor + viewer shell (tabs, loading/empty) ported; popover, mutual rows, actions queued |
 | M3 | Search filters modal — §6 conversation search, §9 filters | Search pane is text-query only; needs From/In/Mentions, Has, date, author type, pinned | queued |
 | M4 | Runtime verification/captcha — §1 invite/verification, §9 | Onboarding is ported; invite/friend/DM/message challenges, verify/cancel, retry are not | queued |
 | M5 | New Message / group DM picker — §4 DM/group, §9 picker | Prototype ported in patch `0005` (`new_message.rs`): issues the command and closes immediately, no await of `group_action_completed`/`select_created_group`, commands drained/logged not executed, group add requires exactly one recipient, entry is the header button (not the egui DirectMessages heading action), full egui search/roster/captcha/invite nuances incomplete | prototype ported; completion backlog |
@@ -134,6 +134,12 @@ Ported and wired:
 - **Profile panes**: a docked 340 px card (banner/name/username/pronouns/bio/
   roles + Message) for any user and a DM variant; this is the docked profile,
   not the full viewer.
+- **Full profile viewer (M2)**: centered modal (720 px) opened from the
+  docked card's "View Full Profile"; header reuses card fields; Board/
+  Activity/Friends/Servers tabs render loading/empty states only (seam has
+  no board/activity/mutual data yet); webhook users never open it; Esc/close
+  dismisses. The anchored popover (§9) and profile actions beyond the
+  docked card are follow-ups.
 - **Channel dialog (M1)**: create/edit/duplicate/delete channel or category;
   Overview/Permissions/Integrations pages; permission editor with
   @everyone/role/member targets and tri-state Allow/Inherit/Deny; delete
@@ -159,9 +165,9 @@ Prototype or absent (do not treat the egui checklist as ported):
   channel menu is only copy-link/archive/mute/close in the egui app.
 - Attachment viewer/fullscreen video/zoom-pan/players — absent; message
   attachments are labels/cards only (M6).
-- Full profile viewer/popover (Board/Activity/Friends/Servers tabs, webhook
-  exclusion, guild-tag popout, image viewer, profile actions beyond Message) —
-  absent; only the docked card above.
+- Full profile popover (anchored card, guild-tag popout, image viewer) —
+  absent; the centered viewer shell above covers tabs/loading/empty only,
+  and profile actions beyond Message are still docked-card only.
 - Join-server flow beyond the invite input + preview/invite request — no
   Choose/Audience/Customize, preview review states, or create-server flow.
 - Runtime verification/captcha (onboarding only), search filters (text query

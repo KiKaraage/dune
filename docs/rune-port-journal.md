@@ -1425,3 +1425,15 @@ the `4aec6f72` blob hashes (`# source:` notes the refresh; full
 canonical-tree regen still pending). No other overlay files changed
 upstream in the range. Owner merged the upstream PRs; no
 `--allow-drift` used.
+
+### J46 — 2026-12-20: M2 full profile viewer shell
+
+Centered 720 px modal (`profile_viewer.rs`) opened from the docked
+profile card's "View Full Profile" (hidden for self/webhook), reusing
+`open_profile`'s `request_profile` doorway. Header reuses card fields;
+Board/Activity/Friends/Servers tabs render loading/empty states only —
+the seam carries no board/activity/mutual data yet, so bodies are
+honest placeholders. Webhook users never open it (egui gate). Esc/close
+dismisses. Walkthrough scene `profile-viewer` added (34 scenes).
+Deferred: anchored popover, mutual rows, guild-tag popout, image
+viewer, profile actions beyond the docked card.

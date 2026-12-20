@@ -3888,6 +3888,20 @@ pub fn profile_pane(s: &App, user: &model::User) -> El {
 			})
 			.child(body_text(t("forwarding-show-cancel")).key("profile-close-label")),
 	);
+	if !self_user && !user.webhook {
+		actions = actions.child(
+			el().key("profile-view-full")
+				.radius(6.0)
+				.fill(col_selected())
+				.px(14.0)
+				.py(8.0)
+				.center()
+				.on_press(move |a: &mut App| {
+					crate::profile_viewer::open(a, uid);
+				})
+				.child(body_text(t("profiles-view-full-profile")).key("profile-view-full-label")),
+		);
+	}
 	card = card.child(actions);
 	if let Some(status) = s.core.user_action_status() {
 		card = card.child(muted_text(status.to_owned()).key("profile-status"));

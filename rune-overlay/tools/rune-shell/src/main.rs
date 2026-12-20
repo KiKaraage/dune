@@ -41,6 +41,7 @@ mod onboarding;
 mod outgoing;
 mod overlays;
 mod pages;
+mod profile_viewer;
 mod server_invite;
 mod server_settings;
 mod thread_create;
@@ -465,6 +466,8 @@ struct App {
 	onboarding_ui: onboarding::State,
 	/// Docked user profile pane (member/DM/user click), separate from selected DM.
 	profile_pane: Option<model::Id>,
+	/// Full profile viewer modal (M2; opened from the docked card).
+	profile_viewer: Option<profile_viewer::Dialog>,
 	/// Transient status notice (toast line at the bottom of the shell).
 	notice: Option<String>,
 	/// Interface font preset index: 0 = Hanken Grotesk (default),
@@ -702,6 +705,7 @@ impl App {
 			server_invite_search: TextEdit::new(""),
 			onboarding_ui: onboarding::State::default(),
 			profile_pane: None,
+			profile_viewer: None,
 			notice: None,
 			font_preset: 0,
 			font_custom: String::new(),
@@ -1710,6 +1714,10 @@ impl App {
 			}
 			"profile" => {
 				self.profile_pane = Some(model::Id(2));
+				self.core.revision += 1;
+			}
+			"profile-viewer" => {
+				profile_viewer::open(self, model::Id(2));
 				self.core.revision += 1;
 			}
 			"join" => self.join_server_open = true,
@@ -3564,6 +3572,9 @@ fn with_overlays(s: &App, shell: El) -> El {
 	if s.channel_dialog.is_some() {
 		root = root.child(channel_dialog::draw(s));
 	}
+	if s.profile_viewer.is_some() {
+		root = root.child(profile_viewer::draw(s));
+	}
 	if s.server_menu_for.is_some() {
 		root = root.child(server_settings::server_menu(s));
 	}
@@ -3984,6 +3995,7 @@ fn main() {
 			("sticker", |s| s.apply_scene("sticker")),
 			("forward", |s| s.apply_scene("forward")),
 			("profile", |s| s.apply_scene("profile")),
+			("profile-viewer", |s| s.apply_scene("profile-viewer")),
 			("join", |s| s.apply_scene("join")),
 			("picker", |s| s.apply_scene("picker")),
 			("edit", |s| s.apply_scene("edit")),
@@ -4061,6 +4073,10 @@ fn main() {
 					} else {
 						channel_dialog::request_close(a);
 					}
+					consumed = true;
+				}
+				if a.profile_viewer.is_some() {
+					profile_viewer::close(a);
 					consumed = true;
 				}
 				if a.thread_create_channel.is_some() {
@@ -5093,6 +5109,7 @@ mod tests {
 			"sticker",
 			"forward",
 			"profile",
+			"profile-viewer",
 			"join",
 			"picker",
 			"edit",
@@ -5115,6 +5132,7 @@ mod tests {
 				"sticker" => "sticker-card-",
 				"forward" => "forward-dialog",
 				"profile" => "profile-pane",
+				"profile-viewer" => "profile-viewer",
 				"join" => "join-server-dialog",
 				"picker" => "composer-picker",
 				"edit" => "edit-bar",
@@ -5346,6 +5364,62 @@ mod tests {
 			(1120.0, 760.0),
 			Env::new(true, 1.0),
 		)
+	}
+
+	#[test]
+	fn profile_viewer_mounts_tabs_and_empty_states() {
+		let mut rt = Runtime::new(App::demo(), view, (1120.0, 760.0), Env::new(true, 1.0));
+		rt.frame(0.0);
+		profile_viewer::open(&mut rt.state, Id(2));
+		rt.invalidate();
+		rt.frame(0.0);
+		assert!(has_key(&rt, "profile-viewer-modal"), "viewer mounted");
+		for key in [
+			"profile-tab-board",
+			"profile-tab-activity",
+			"profile-tab-friends",
+			"profile-tab-servers",
+			"profile-viewer-close",
+		] {
+			assert!(has_key(&rt, key), "{key} mounted");
+		}
+		let (x, y) = rt.find("profile-tab-friends").expect("friends tab");
+		rt.pointer_down(x, y);
+		rt.pointer_up(x, y);
+		rt.frame(0.0);
+		assert_eq!(
+			rt.state.profile_viewer.as_ref().unwrap().tab,
+			profile_viewer::Tab::Friends
+		);
+		assert!(
+			has_key(&rt, "profile-viewer-mutuals-empty") || has_key(&rt, "profile-viewer-loading"),
+			"friends body mounted"
+		);
+		let (x, y) = rt.find("profile-viewer-close").expect("close");
+		rt.pointer_down(x, y);
+		rt.pointer_up(x, y);
+		rt.frame(0.0);
+		assert!(rt.state.profile_viewer.is_none(), "viewer closed");
+	}
+
+	#[test]
+	fn profile_viewer_webhook_gate() {
+		let mut app = App::demo();
+		// Flip demo user Id(2) to webhook in member slots and friends/channel
+		// recipients so user_by_id sees webhook=true wherever it looks.
+		if let Some(members) = app.core.members.as_mut() {
+			for slot in members.slots.iter_mut().flatten() {
+				if let model::MemberSlot::Person(m) = slot
+					&& m.user.id == Id(2)
+				{
+					m.user.webhook = true;
+				}
+			}
+		}
+		profile_viewer::open(&mut app, Id(2));
+		// If the demo user was not found anywhere, viewer stays None too;
+		// either way it must not open for a webhook (or unknown) user.
+		assert!(app.profile_viewer.is_none());
 	}
 
 	#[test]

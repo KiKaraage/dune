@@ -44,6 +44,7 @@ The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shel
 | `sticker` | Sticker message. |
 | `forward` | Forward-message picker. |
 | `profile` | Profile pane. |
+| `profile-viewer` | Full profile viewer (M2 shell): centered modal with Board/Activity/Friends/Servers tabs; loading/empty states only until the seam carries board/activity/mutual data. Webhooks never open it. |
 | `join` | Join-server flow. |
 | `picker` | Emoji/picker surface. |
 | `edit` | Inline message edit. |
