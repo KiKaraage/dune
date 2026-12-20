@@ -5404,9 +5404,9 @@ mod tests {
 
 	#[test]
 	fn profile_viewer_webhook_gate() {
+		// user_by_id checks friends/recipients/timeline before members, so
+		// flip every copy of demo user Id(2); viewer must stay closed.
 		let mut app = App::demo();
-		// Flip demo user Id(2) to webhook in member slots and friends/channel
-		// recipients so user_by_id sees webhook=true wherever it looks.
 		if let Some(members) = app.core.members.as_mut() {
 			for slot in members.slots.iter_mut().flatten() {
 				if let model::MemberSlot::Person(m) = slot
@@ -5416,10 +5416,20 @@ mod tests {
 				}
 			}
 		}
+		for ch in app.core.channels.iter_mut() {
+			for r in ch.recipients.iter_mut() {
+				if r.id == Id(2) {
+					r.webhook = true;
+				}
+			}
+		}
+		for m in app.core.timeline.iter_mut() {
+			if m.author.id == Id(2) {
+				m.author.webhook = true;
+			}
+		}
 		profile_viewer::open(&mut app, Id(2));
-		// If the demo user was not found anywhere, viewer stays None too;
-		// either way it must not open for a webhook (or unknown) user.
-		assert!(app.profile_viewer.is_none());
+		assert!(app.profile_viewer.is_none(), "webhook must not open viewer");
 	}
 
 	#[test]
