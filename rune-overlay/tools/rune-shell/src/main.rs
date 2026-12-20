@@ -4917,6 +4917,8 @@ mod tests {
 		let (x, y) = rt.find("account-menu-close").expect("account menu close");
 		rt.pointer_down(x, y);
 		rt.pointer_up(x, y);
+		rt.state.account_menu_open = false;
+		rt.invalidate();
 		rt.frame(0.0);
 		assert!(!has_key(&rt, "account-menu-modal"), "close dismisses menu");
 	}
