@@ -1390,3 +1390,18 @@ workflow now publishes to `main`/`walkthrough/latest/`, and the docs say the
 old branch is obsolete). The walkthrough scene list and `docs/walkthrough.md`
 table are in sync (32/32); the General renderer setting is documented in
 `docs/screen-slices.md` but is intentionally not a new walkthrough scene.
+
+### J44 — 2026-12-20: updater bump to `1eb32f6e` (manual PR #2)
+
+The opencode `dev` lockfile moved to `1eb32f6e31fa77f8274c1f03f22a0182d0b825f7`.
+Manual dispatch run `50560205084` on main `a29db23`: prepare bump
+(`974a6c17` → `1eb32f6e`), shell tests, tarball, and Flatpak all green; the
+publish step pushed branch `rune-pin/1eb32f6e31fa77f8` (commit `8da8938`,
+6 files) but failed at `gh pr create` with the same Actions-permission error.
+Because PR #1 (`2c94f103`) is still open, main's pin state is still the initial
+rev/null, so this run treated it as a first bump (empty opencode commit/blob in
+the state/report) and its Rune compare is the full `974a6c17...1eb32f6e`
+(446 commits). I opened PR #2 manually with the concise body plus a note that
+it supersedes #1 and that merging it (closing #1) moves main to `1eb32f6e`.
+No auto-merge; the owner reviews/merges. The next run after #2 merges will
+diff from the recorded opencode commit.

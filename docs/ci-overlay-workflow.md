@@ -85,8 +85,10 @@ unauthenticated public reads) and compares it with the rev pinned in
 - The first updater PR (#1, rev `2c94f103`) was opened manually because the
   repo does not allow Actions to create PRs. The workflow now writes a
   concise PR body (full report committed in the branch) to stay under GitHub's
-  65,536-character limit. PR #1 is open for owner review/merge; main still
-  pins `974a6c17` until it merges.
+  65,536-character limit. PR #2 (rev `1eb32f6e`, run `50560205084`) supersedes
+  #1 and is open for owner review/merge; main still pins `974a6c17` until one
+  of them merges. While they are open, main's pin state is stale (still the
+  initial rev/null), so the #2 report has no prior opencode commit.
 - Flatpak cargo target cache: the manifest builds with
   `--target-dir target/rune-shell`, so the in-sandbox target is
   `tools/rune-shell/target/rune-shell`. Restoring that target still rebuilt
