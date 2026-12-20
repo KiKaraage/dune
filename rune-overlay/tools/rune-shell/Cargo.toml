@@ -42,6 +42,13 @@ zeroize = "1.8"
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "=5.19.0", default-features = false, features = ["blocking-api"] }
 zbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
+# Verification solver (J50): ephemeral GTK4/WebKit6 window, mirroring
+# upstream platform pins. serde_json/url already arrive transitively.
+gtk4 = { version = "=0.11.5", features = ["v4_10"] }
+webkit6 = "=0.6.1"
+getrandom = "0.4"
+serde_json = { version = "1", features = ["raw_value"] }
+url = "2"
 # wasmi family pin (J47): a fresh resolve otherwise drifts the helper
 # crates to 2.0.6 while wasmi stays 2.0.4. Exact deps keep the shipped
 # lockfile's set. Remove only when wasmi itself moves past 2.0.4.

@@ -29,6 +29,10 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(target_os = "linux")]
+mod captcha;
+#[cfg(target_os = "linux")]
+mod captcha_view;
 mod channel_dialog;
 mod composer;
 mod credentials;
@@ -46,7 +50,9 @@ mod pages;
 mod profile_viewer;
 mod server_invite;
 mod server_settings;
+mod solver;
 mod thread_create;
+mod verification;
 
 mod fonts {
 	//! Bundled variable UI faces and the custom installed-family picker
@@ -527,6 +533,10 @@ struct App {
 	server_invite_search: TextEdit,
 	/// Onboarding/rules screening modal draft (synced from core.onboarding.flow).
 	onboarding_ui: onboarding::State,
+	/// Verification/captcha panel (J50; synced from `core.verification()`).
+	verification_ui: verification::State,
+	/// Ephemeral captcha solver view holder (J50; Linux WebKit window).
+	solver: solver::Solver,
 	/// Docked user profile pane (member/DM/user click), separate from selected DM.
 	profile_pane: Option<model::Id>,
 	/// Full profile viewer modal (M2; opened from the docked card).
@@ -1015,6 +1025,8 @@ impl App {
 			server_invite_settings: false,
 			server_invite_search: TextEdit::new(""),
 			onboarding_ui: onboarding::State::default(),
+			verification_ui: verification::State::default(),
+			solver: solver::Solver::default(),
 			profile_pane: None,
 			profile_viewer: None,
 			own_presence: model::OwnPresence::default(),
@@ -2143,6 +2155,11 @@ impl App {
 			"new-message" => self.open_new_message(None),
 			"onboarding" => {
 				onboarding::seed_demo(&mut self.core);
+				self.core.revision += 1;
+			}
+			"verification" => {
+				verification::seed_demo(&mut self.core);
+				self.verification_ui = verification::State::default();
 				self.core.revision += 1;
 			}
 			"menu" => {
@@ -3986,6 +4003,12 @@ fn with_overlays(s: &App, shell: El) -> El {
 	if s.core.onboarding.flow.is_some() {
 		root = root.child(onboarding::dialog(s));
 	}
+	// Verification (J50) draws after onboarding, matching upstream
+	// `verification.show` just before `onboarding.show` in stacking
+	// order when both pend: it is appended last so it stays on top.
+	if s.core.verification().is_some() {
+		root = root.child(verification::dialog(s));
+	}
 	if s.notice.is_some() {
 		root = root.child(overlays::notice_toast(s));
 	}
@@ -4368,6 +4391,7 @@ fn main() {
 			("thread-create", |s| s.apply_scene("thread-create")),
 			("new-message", |s| s.apply_scene("new-message")),
 			("onboarding", |s| s.apply_scene("onboarding")),
+			("verification", |s| s.apply_scene("verification")),
 			("menu", |s| s.apply_scene("menu")),
 			("spoiler", |s| s.apply_scene("spoiler")),
 			("voice", |s| s.apply_scene("voice")),
@@ -4390,6 +4414,8 @@ fn main() {
 		poll: Some(|a: &mut App, _t: f64, _tx: &mut Tx| {
 			let mut changed = a.drain_host_events();
 			changed |= a.sync_own_presence();
+			changed |= verification::sync(a);
+			changed |= a.solver.sync(a);
 			changed |= onboarding::sync(a);
 			changed |= channel_dialog::sync(a);
 			let before = a.component_modal.as_ref().map(|d| d.modal.id);
@@ -4487,6 +4513,10 @@ fn main() {
 				}
 				if a.page == Page::Settings {
 					a.close_settings();
+					consumed = true;
+				}
+				if a.core.verification().is_some() {
+					verification::cancel(a);
 					consumed = true;
 				}
 				if a.core.onboarding.flow.is_some() {
@@ -5508,6 +5538,7 @@ mod tests {
 	#[test]
 	fn new_scenes_mount() {
 		for scene in [
+			"verification",
 			"home",
 			"polls",
 			"components",
@@ -5531,6 +5562,7 @@ mod tests {
 				rt.frame(1.0 / 120.0);
 			}
 			let key = match scene {
+				"verification" => "verification-verify",
 				"home" => "friends-page",
 				"polls" => "poll-",
 				"components" => "components-",

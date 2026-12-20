@@ -548,6 +548,19 @@ impl Host {
 						_ = &mut writes.0 => { break; }
 						command = receive.recv() => {
 							let Some(command) = command else { break; };
+							// A solved attachment challenge belongs to the
+							// upload holding the staged files; the text
+							// writer would post the caption without them
+							// (upstream connection.rs parity, J50). No
+							// upload lane exists in the shell yet, so
+							// `resume_upload` answers with its expired
+							// failure event instead of posting text-only.
+							if let Command::VerifiedUpload { channel, nonce, captcha } = command {
+								if let Some(event) = api.resume_upload(channel, nonce, captcha) {
+									emit(event)?;
+								}
+								continue;
+							}
 							if matches!(command, Command::CancelSearch) { drop(search.take()); continue; }
 							if matches!(command, Command::CancelGifs) { drop(gifs.take()); continue; }
 							if matches!(command, Command::CancelProfile) { drop(profile.take()); drop(profile_note.take()); continue; }

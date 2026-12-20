@@ -1500,3 +1500,24 @@ custom-status editor (128-char bounded input, Clear-after choices,
 Apply/Clear). Demo mode stays local-only. Deferred: anchored popover
 placement (centered modal for now), idle-timeout sync, presence
 persistence across restarts (StartupCache/local-store slice).
+
+### J50 — 2026-12-20: runtime verification modal + Linux solver
+
+The pending challenge (invite/friend/direct/message) now surfaces in
+the Rune shell: idle lock card with per-kind copy, invite preview
+title, safer-in-official-app notice, Open Discord (opens the official
+URL via `Tx::open_url` and cancels the pending write), Verify/Cancel,
+and Escape handling — upstream `verification.rs` parity on the
+`modal_layer` pattern, drawn after onboarding. `sync` expires stale
+challenges through the core and resets panel state per
+challenge/generation. Real solving on Linux reuses upstream's
+ephemeral GTK4/WebKit6 window (`captcha_view`, vendored assets, plain
+HTTP proxy only, capability-bound single-use handoff) via a new
+`solver` module mirroring `apps/desktop/src/captcha.rs`: open on
+bounds+start, poll, resume through `core.resume_verification`, errors
+land on the panel. The host now routes `VerifiedUpload` through
+`DiscordApi::resume_upload` (no upload lane exists yet, so it answers
+with the expired failure instead of posting text-only). Demo mode
+stays offline (Verify activates locally, no provider request).
+Deferred: non-Linux (wry) solver, invite-card verification badge,
+bounds-anchored widget placement (standalone window for now).

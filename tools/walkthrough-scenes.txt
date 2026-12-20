@@ -11,6 +11,7 @@ server-invite-settings
 thread-create
 new-message
 onboarding
+verification
 menu
 spoiler
 voice

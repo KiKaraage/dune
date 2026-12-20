@@ -62,7 +62,7 @@ list. Work these milestones in order, one commit plus one CI loop each.
 | M1 | Channel settings / Edit Channel modal — §9 **Channel dialog**, §4 channel header/permissions | Was the largest audit gap and channel-scoped (distinct from the already ported server settings); the shell's channel menu is only copy-link/archive/mute/close | done in the Rune shell (M1 overlay); the egui app still lacks it |
 | M2 | Profile edit modal — §7 **Profile**, §9 profile viewer/popover | Settings > Profile editor is ported (global name/bio/pronouns + save); the full viewer/popover with Board/Activity/Friends/Servers and profile actions is not | partial: editor + viewer shell (tabs, loading/empty) ported; popover, mutual rows, actions queued |
 | M3 | Search filters modal — §6 conversation search, §9 filters | Search pane is text-query only; needs From/In/Mentions, Has, date, author type, pinned | queued |
-| M4 | Runtime verification/captcha — §1 invite/verification, §9 | Onboarding is ported; invite/friend/DM/message challenges, verify/cancel, retry are not | queued |
+| M4 | Runtime verification/captcha — §1 invite/verification, §9 | Onboarding is ported; invite/friend/DM/message challenges, verify/cancel, retry are not | partial: modal + Linux solver + resume/cancel ported (J50); non-Linux solver queued |
 | M5 | New Message / group DM picker — §4 DM/group, §9 picker | Prototype ported in patch `0005` (`new_message.rs`): issues the command and closes immediately, no await of `group_action_completed`/`select_created_group`, commands drained/logged not executed, group add requires exactly one recipient, entry is the header button (not the egui DirectMessages heading action), full egui search/roster/captcha/invite nuances incomplete | prototype ported; completion backlog |
 | M6 | Attachment/media viewer and players — §4 messages, §9 attachment viewer/fullscreen video | Labels/cards only; no fullscreen viewer, zoom/pan, or media playback | queued |
 | M7 | Moderation confirmations + contact editor — §8 member moderation, §9 contact editor/member moderation | Members page is list-only; no timeout/kick/ban and no note/nickname editing | queued |
@@ -170,7 +170,7 @@ Prototype or absent (do not treat the egui checklist as ported):
   and profile actions beyond Message are still docked-card only.
 - Join-server flow beyond the invite input + preview/invite request — no
   Choose/Audience/Customize, preview review states, or create-server flow.
-- Runtime verification/captcha (onboarding only), search filters (text query
+- Verification captcha solving on non-Linux targets (Linux solver ported, J50), search filters (text query
   only), GIF picker beyond the panel stub, keybind recording, and the stubbed
   settings pages listed above.
 

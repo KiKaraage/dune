@@ -52,3 +52,10 @@ tools/rune-spikes/src/bin/timeline_virtual.rs	-
 tools/rune-shell/src/profile_viewer.rs	-
 tools/rune-shell/src/host.rs	-
 tools/rune-shell/src/credentials.rs	-
+tools/rune-shell/src/verification.rs	-
+tools/rune-shell/src/solver.rs	-
+tools/rune-shell/src/captcha.rs	-
+tools/rune-shell/src/captcha_view.rs	-
+tools/rune-shell/src/captcha_assets/captcha.html	-
+tools/rune-shell/src/captcha_assets/captcha.js	-
+tools/rune-shell/src/captcha_assets/captcha-linux-bridge.js	-

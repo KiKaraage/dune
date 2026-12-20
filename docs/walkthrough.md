@@ -13,7 +13,7 @@ Download the artifact from the latest successful `rune-nightly` run and open `wa
 
 ## Scene list
 
-The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, the channel settings/Edit Channel dialog, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
+The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, the channel settings/Edit Channel dialog, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, the verification challenge modal, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
 
 | Scene | What to look for |
 | --- | --- |
@@ -30,6 +30,7 @@ The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shel
 | `thread-create` | Create-thread modal with starter-name prefill and create/cancel actions. |
 | `new-message` | New Message picker: friend search, selection, 1:1 vs group create, and group recipient add. |
 | `onboarding` | Rules-screening/onboarding modal over the client-core flow. |
+| `verification` | Invite verification challenge (M4): idle lock card with Verify/Open Discord; Verify activates the solver (demo stays offline). |
 | `menu` | Message context menu. |
 | `spoiler` | Spoiler message state. |
 | `voice` | Voice detail/participant surface. |
@@ -66,6 +67,6 @@ The script reads `tools/walkthrough-scenes.txt`, validates every scene with `--l
 
 ## Next additions
 
-The channel settings / Edit Channel modal now has a `channel-dialog` scene. The same pattern applies to the profile edit, search filters, verification, New Message/group picker, media viewer, and moderation/contact slices.
+The channel settings / Edit Channel modal now has a `channel-dialog` scene, and verification now has a `verification` scene. The same pattern applies to the profile edit, search filters, New Message/group picker, media viewer, and moderation/contact slices.
 
 The `walkthrough` job is intentionally non-gating for product behavior: it fails if capture or bundle validation breaks, so a missing scene or a zero-byte media file is visible, but it does not assert visual pixels.
