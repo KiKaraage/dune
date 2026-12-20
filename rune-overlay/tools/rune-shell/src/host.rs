@@ -291,6 +291,7 @@ impl Host {
 		generation: u64,
 		expected_user: Option<model::Id>,
 	) -> Self {
+		let runtime = runtime.clone();
 		let (commands, mut receive) = mpsc::channel(COMMAND_SLOTS);
 		let (send, events) = reliable_events();
 		let (typing_send, typing) = mpsc::channel(8);
@@ -321,10 +322,13 @@ impl Host {
 				emit_event(&send, &typing_send, Envelope { generation, event })
 			})
 		};
+		let expiry_for_task = expiry.clone();
 		let task = runtime.spawn(async move {
 			let result = async {
 				discord_api::ensure_build_number().await;
-				let api = Arc::new(DiscordApi::new(secret.clone())?.reporting_expiry(expiry.clone()));
+				let api = Arc::new(
+					DiscordApi::new(secret.clone())?.reporting_expiry(expiry_for_task),
+				);
 				api.ensure_installation().await;
 				let (identity_send, _identity) = watch::channel(None::<model::User>);
 
@@ -365,7 +369,7 @@ impl Host {
 					(api.clone(), emit.clone(), finished.clone(), gateway_ready.clone());
 				let _ = (activity_send.clone(), spotify_tx.clone(), afk_tx.clone(), voice_send.clone(), presence_send.clone());
 				let identity_gw = identity_send.clone();
-				let gateway_task = AbortTask(tokio::spawn(async move {
+				let mut gateway_task = AbortTask(tokio::spawn(async move {
 					let error = discord_gateway::run_with_activity_recovery(
 						secret,
 						discord_gateway::GATEWAY_URL.to_owned(),
@@ -423,7 +427,7 @@ impl Host {
 				let write_order = Arc::new(WriteOrder::default());
 				let writer_order = write_order.clone();
 				let (api_w, emit_w, finished_w) = (api.clone(), emit.clone(), finished.clone());
-				let writes = AbortTask(tokio::spawn(async move {
+				let mut writes = AbortTask(tokio::spawn(async move {
 					while let Some((command, typing)) = write_receive.recv().await {
 						let Some(_order) = writer_order.begin(typing).await else {
 							continue;
