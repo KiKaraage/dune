@@ -1484,3 +1484,19 @@ regen workflow (wasmi helpers pinned `=2.0.4` as exact deps).
 (`d98b8d1`) after `cargo test --locked` passed on the regenerated
 lock. The nightly on the new lock is the first full real-mode
 validation (tarball + Flatpak + walkthrough).
+
+### J49 — 2026-12-20: presence sync (status edits write through)
+
+Headless host now runs upstream `run_presence_sync`: local edits go
+through `DiscordApi::set_account_presence`, remote
+`AccountSettings{status}` changes re-read and adopt unless a local
+edit is unsaved, failures surface on the `presence_error` watch and
+session-ending failures stop the connection. The UI owns an
+`OwnPresence` snapshot reconciled each poll (remote adopt, timed-DND
+and custom-status deadline expiry, publish to the gateway presence
+watch + account edit). Avatar/name in the user panel now opens the
+account menu: four status rows (DND carries the six timed durations),
+custom-status editor (128-char bounded input, Clear-after choices,
+Apply/Clear). Demo mode stays local-only. Deferred: anchored popover
+placement (centered modal for now), idle-timeout sync, presence
+persistence across restarts (StartupCache/local-store slice).

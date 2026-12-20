@@ -1,7 +1,7 @@
 //! Headless host: executes `client_core::Command`s against Discord and
 //! feeds `Envelope`s back to the UI thread (egui `connection.rs` parity,
-//! minus the egui wakeup). Gateway, write-order and per-kind read routing
-//! mirror upstream `apps/desktop/src/connection.rs`; presence editing,
+//! minus the egui wakeup). Gateway, write-order, per-kind read routing
+//! and presence sync mirror upstream `apps/desktop/src/connection.rs`;
 //! uploads, voice media and game/spotify/activity loops are follow-ups.
 //!
 //! A 2-worker tokio runtime runs on a background thread. Commands arrive
@@ -268,6 +268,16 @@ fn spawn_read(
 
 pub struct Host {
 	pub commands: mpsc::Sender<Command>,
+	/// Presence edits from the UI (upstream `own_presence` watch sender
+	/// next to `presence_edits`): local snapshot first, then the edit
+	/// for the account-settings write.
+	pub own_presence: watch::Sender<model::OwnPresence>,
+	pub presence_edits: watch::Sender<Option<model::OwnPresence>>,
+	/// Last status known to match the account (upstream
+	/// `account_presence`); the UI adopts remote changes from here.
+	pub account_presence: watch::Receiver<Option<model::OwnPresence>>,
+	/// Save-error line for the presence UI (upstream `presence_error`).
+	pub presence_error: watch::Receiver<Option<&'static str>>,
 	pub events: ReliableEvents,
 	pub typing: mpsc::Receiver<Envelope>,
 	pub terminal: watch::Receiver<Option<Failure>>,
@@ -293,6 +303,9 @@ impl Host {
 	) -> Self {
 		let runtime = runtime.clone();
 		let (commands, mut receive) = mpsc::channel(COMMAND_SLOTS);
+		let (presence_edits, presence_edit_events) = watch::channel(None);
+		let (account_presence_send, account_presence) = watch::channel(None::<model::OwnPresence>);
+		let (presence_note_send, presence_error) = watch::channel(None::<&'static str>);
 		let (send, events) = reliable_events();
 		let (typing_send, typing) = mpsc::channel(8);
 		let (finished, terminal) = watch::channel(None);
@@ -304,12 +317,18 @@ impl Host {
 		let typing_channel = Arc::new(AtomicU64::new(0));
 		let active_typing = typing_channel.clone();
 		let typing_gate = Arc::new(Mutex::new(TypingGate::default()));
+		let presence_changed = Arc::new(tokio::sync::Notify::new());
+		let (presence_send, presence_receive) = watch::channel(model::OwnPresence::default());
+		let presence_changed_emit = presence_changed.clone();
 
 		let send = Arc::new(send);
 		let typing_send = Arc::new(typing_send);
 		let emit: Arc<dyn Fn(Event) -> Result<(), Failure> + Send + Sync> = {
 			let gate = typing_gate.clone();
 			Arc::new(move |event: Event| -> Result<(), Failure> {
+				if matches!(&event, Event::AccountSettings { status: true, .. }) {
+					presence_changed_emit.notify_one();
+				}
 				if let Event::Typing(signal) = &event {
 					let active = active_typing.load(Ordering::Relaxed);
 					if !gate
@@ -323,6 +342,7 @@ impl Host {
 			})
 		};
 		let expiry_for_task = expiry.clone();
+		let presence_send_task = presence_send.clone();
 		let task = runtime.clone().spawn(async move {
 			let result = async {
 				discord_api::ensure_build_number().await;
@@ -330,12 +350,15 @@ impl Host {
 					DiscordApi::new(secret.clone())?.reporting_expiry(expiry_for_task),
 				);
 				api.ensure_installation().await;
-				let (identity_send, _identity) = watch::channel(None::<model::User>);
+				let (identity_send, identity) = watch::channel(None::<model::User>);
 
 				// Presence before identify: adopt the account status read, else
 				// identify invisible (upstream resolve_account_presence cached
-				// branch with an empty cache). Edits are a follow-up slice.
-				let (presence_send, presence_receive) = watch::channel(model::OwnPresence::default());
+				// branch with an empty cache). `presence_send` here is the
+				// session-local gateway sender sharing the outer channel.
+				let presence_send = presence_send_task;
+				let presence_receive = presence_receive;
+				let _ = &presence_receive;
 				let chosen = tokio::time::timeout(Duration::from_secs(8), api.account_status_before_ready())
 					.await
 					.ok()
@@ -347,6 +370,8 @@ impl Host {
 							slot.clone_from(chosen);
 							true
 						});
+						let _ =
+							account_presence_send.send_replace(chosen.clone());
 					}
 					None => {
 						let _ = presence_send.send_if_modified(|slot| {
@@ -358,6 +383,28 @@ impl Host {
 				if let Some(failure) = api.stop_reason() {
 					return Err(failure);
 				}
+
+				// Presence sync (J49): local edits write through to the
+				// account settings one at a time; a remote change (the
+				// gateway emit notifies `remote_changed`) is re-read and
+				// adopted unless a local edit is unsaved. Mirrors
+				// upstream `run_presence_sync` minus the egui repaint.
+				// The task handle lives in `_presence_sync` for the whole
+				// session scope, aborting with it like upstream's
+				// `_presence_edits` binding.
+				let _presence_sync = {
+					let sync = PresenceSync {
+						identity: identity_send.clone(),
+						api: api.clone(),
+						edits: presence_edit_events,
+						remote_changed: presence_changed.clone(),
+						presence: presence_send.clone(),
+						account: Arc::new(account_presence_send),
+						note: presence_note_send,
+						finished: finished.clone(),
+					};
+					AbortTask(tokio::spawn(run_presence_sync(sync)))
+				};
 
 				let (member_send, member_receive) = watch::channel(None);
 				let (voice_send, voice_receive) = mpsc::channel::<client_core::voice::Command>(8);
@@ -708,6 +755,10 @@ impl Host {
 
 		Self {
 			commands,
+			own_presence: presence_send,
+			presence_edits,
+			account_presence,
+			presence_error,
 			events,
 			typing,
 			terminal,
@@ -722,6 +773,109 @@ impl Host {
 	pub fn set_typing_channel(&self, channel: Option<model::Id>) {
 		self.typing_channel
 			.store(channel.map_or(0, |id| id.0), Ordering::Relaxed);
+	}
+}
+
+struct PresenceSync {
+	identity: watch::Receiver<Option<model::User>>,
+	api: Arc<DiscordApi>,
+	edits: watch::Receiver<Option<model::OwnPresence>>,
+	remote_changed: Arc<tokio::sync::Notify>,
+	presence: watch::Sender<model::OwnPresence>,
+	account: Arc<watch::Sender<Option<model::OwnPresence>>>,
+	note: watch::Sender<Option<&'static str>>,
+	finished: watch::Sender<Option<Failure>>,
+}
+
+async fn identified(mut identity: watch::Receiver<Option<model::User>>) -> Option<model::User> {
+	identity.wait_for(|slot| slot.is_some()).await.ok()?.clone()
+}
+
+/// Saves local status edits and adopts status changed on other devices,
+/// one request at a time so a remote echo never races a newer local
+/// edit. Failed writes wait for a new edit (upstream `run_presence_sync`
+/// minus the egui repaint).
+async fn run_presence_sync(sync: PresenceSync) {
+	let PresenceSync {
+		identity,
+		api,
+		mut edits,
+		remote_changed,
+		presence,
+		account,
+		note,
+		finished,
+	} = sync;
+	// READY validates expected_user before publishing this identity.
+	if identified(identity).await.is_none() {
+		return;
+	}
+	let mut pending: Option<model::OwnPresence> = None;
+	let mut unsaved = false;
+	let stop = |failure: Failure| {
+		api.stop_with(failure);
+		publish_terminal(&finished, api.stop_reason().unwrap_or(failure));
+	};
+	loop {
+		let mut refresh = false;
+		tokio::select! {
+			changed = edits.changed() => {
+				if changed.is_err() {
+					return;
+				}
+				if let Some(next) = edits.borrow_and_update().clone().filter(model::OwnPresence::valid) {
+					pending = Some(next);
+				}
+			}
+			() = remote_changed.notified() => refresh = pending.is_none() && !unsaved,
+		}
+		if let Some(next) = pending.clone() {
+			match api.set_account_presence(&next).await {
+				Ok(()) => {
+					unsaved = false;
+					pending = None;
+					let _ = note.send_replace(None);
+				}
+				Err(failure) if failure.ends_session() => return stop(failure),
+				Err(_) => {
+					unsaved = true;
+					pending = None;
+					let _ = note.send_replace(Some(
+						"Could not save status to Discord. It stays on this device; change it again to retry.",
+					));
+				}
+			}
+			continue;
+		}
+		if !refresh {
+			continue;
+		}
+		let remote =
+			match tokio::time::timeout(Duration::from_secs(8), api.account_presence()).await {
+				Ok(Ok(remote)) if remote.valid() => remote,
+				Ok(Err(failure)) if failure.ends_session() => return stop(failure),
+				_ => continue,
+			};
+		// An edit made while reading is newer than what Discord returned.
+		if edits.has_changed().unwrap_or(true) {
+			continue;
+		}
+		let modified = presence.send_if_modified(|slot| {
+			let modified = *slot != remote;
+			if modified {
+				slot.clone_from(&remote);
+			}
+			modified
+		});
+		let adopted = account.send_if_modified(|slot| {
+			let modified = slot.as_ref() != Some(&remote);
+			if modified {
+				*slot = Some(remote.clone());
+			}
+			modified
+		});
+		let _ = (modified, adopted);
+		let _ = note.send_replace(None);
 	}
 }
 

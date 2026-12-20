@@ -141,6 +141,64 @@ static ACCENT_RGB: AtomicU32 = AtomicU32::new(0x1a72e8);
 /// 0 = auto (24h), 1 = 12-hour, 2 = 24-hour.
 static TIME_FORMAT: AtomicU8 = AtomicU8::new(0);
 
+/// Unix now in milliseconds (presence deadlines; upstream
+/// `unix_now_ms` via local_time).
+fn unix_now_ms() -> u64 {
+	u64::try_from(
+		std::time::SystemTime::now()
+			.duration_since(std::time::UNIX_EPOCH)
+			.unwrap_or_default()
+			.as_millis(),
+	)
+	.unwrap_or_default()
+}
+
+/// "Clear after" choices by index: 0=Never, 1=30 minutes, 2=1 hour,
+/// 3=4 hours, 4=Today (end of the local day). Upstream `ClearAfter`.
+const CLEAR_AFTER_KEYS: [&str; 5] = [
+	"account-menu-label-don-t-clear",
+	"account-menu-label-30-minutes",
+	"account-menu-label-1-hour",
+	"account-menu-label-4-hours",
+	"account-menu-label-today",
+];
+
+fn clear_after_deadline(choice: usize) -> Option<u64> {
+	let now_ms = unix_now_ms();
+	let now_s = now_ms / 1000;
+	Some(match choice {
+		1 => (now_s + 30 * 60) * 1000,
+		2 => (now_s + 60 * 60) * 1000,
+		3 => (now_s + 4 * 60 * 60) * 1000,
+		4 => {
+			// End of the local day: next UTC midnight (local offset is
+			// unavailable without a tz crate dep; close enough for a
+			// local-only clear timer, and the host re-reads on expiry).
+			let day_s = 86_400;
+			((now_s / day_s) + 1) * day_s * 1000
+		}
+		_ => return None,
+	})
+}
+
+/// Nearest "Clear after" choice for an existing deadline (upstream
+/// `ClearAfter::nearest`).
+fn clear_after_nearest(expires_at_ms: Option<u64>) -> usize {
+	let Some(expires) = expires_at_ms else {
+		return 0;
+	};
+	let remaining = expires.saturating_sub(unix_now_ms());
+	if remaining <= 30 * 60 * 1000 {
+		1
+	} else if remaining <= 60 * 60 * 1000 {
+		2
+	} else if remaining <= 4 * 60 * 60 * 1000 {
+		3
+	} else {
+		4
+	}
+}
+
 /// Serein azure house accent (crates/ui/src/design.rs), overridden by the
 /// Appearance accent picker.
 fn azure() -> Color {
@@ -473,6 +531,25 @@ struct App {
 	profile_pane: Option<model::Id>,
 	/// Full profile viewer modal (M2; opened from the docked card).
 	profile_viewer: Option<profile_viewer::Dialog>,
+	/// Own presence (J49): local snapshot mirrored with the host.
+	/// `own_presence` is the UI-owned copy; edits publish to the host
+	/// watches in `sync_own_presence`.
+	own_presence: model::OwnPresence,
+	/// Custom-status clear deadline (unix ms), separate from the status
+	/// snapshot like upstream `own_presence_expires`.
+	own_presence_expires: Option<u64>,
+	/// Whether the local presence was edited since the last reconcile.
+	own_presence_changed: bool,
+	/// Last published snapshot (dedupes host publishes).
+	own_presence_published: Option<model::OwnPresence>,
+	/// Account-menu presence modal open (J49).
+	account_menu_open: bool,
+	/// Custom-status editor open inside the account menu.
+	custom_status_open: bool,
+	/// Custom-status draft text (untrimmed; trimmed on apply).
+	custom_status_draft: TextEdit,
+	/// "Clear after" choice index (0=Never,1=30m,2=1h,3=4h,4=Today).
+	custom_status_clear_after: usize,
 	/// Transient status notice (toast line at the bottom of the shell).
 	notice: Option<String>,
 	/// Interface font preset index: 0 = Hanken Grotesk (default),
@@ -580,6 +657,154 @@ impl Default for App {
 impl App {
 	fn demo() -> Self {
 		Self::seeded(test_support::chat_demo_state())
+	}
+
+	/// Current own-presence snapshot incl. the custom-status deadline
+	/// (upstream `presence_snapshot` parity).
+	fn presence_snapshot(&self) -> model::OwnPresence {
+		model::OwnPresence {
+			expires_at_ms: self.own_presence_expires,
+			..self.own_presence.clone()
+		}
+	}
+
+	/// Adopt a remote account presence unless the owner edited locally
+	/// since the last reconcile (upstream `adopt_account_presence`).
+	fn adopt_account_presence(&mut self, presence: &model::OwnPresence) {
+		if !presence.custom_status.is_empty() && !presence.valid() {
+			return;
+		}
+		if self.custom_status_draft.text() == self.own_presence.custom_status {
+			self.custom_status_draft = TextEdit::new(presence.custom_status.clone());
+			self.custom_status_clear_after = clear_after_nearest(presence.expires_at_ms);
+		}
+		self.own_presence_expires = presence.expires_at_ms;
+		self.own_presence = presence.clone();
+	}
+
+	/// Reconcile local presence with the host (host poll, J49): adopt a
+	/// remote status set on another device unless locally edited, end
+	/// due timers, then publish changed snapshots to the gateway watch
+	/// and the account-settings write. Returns whether anything changed.
+	fn sync_own_presence(&mut self) -> bool {
+		let now = unix_now_ms();
+		let edited = std::mem::take(&mut self.own_presence_changed);
+		let mut changed = edited;
+		let remote = self.host.as_ref().and_then(|h| {
+			if h.account_presence.has_changed().unwrap_or(false) {
+				h.account_presence.borrow().clone()
+			} else {
+				None
+			}
+		});
+		if !edited && let Some(remote) = &remote {
+			self.adopt_account_presence(remote);
+		}
+		// Timed DND expiry and custom-status deadline (upstream
+		// `expire_timed_presence` minus the egui repaint scheduling;
+		// poll cadence drives expiry here).
+		if let Some(expires) = self.own_presence.status_expires_at_ms
+			&& now >= expires
+		{
+			let ended = self.own_presence.expire_status(now);
+			if ended.is_some() {
+				changed = true;
+				if ended == Some(model::PresenceStatus::DoNotDisturb) {
+					self.notify(crate::i18n::translate("account-menu-presence-dnd-ended"));
+				}
+			}
+		}
+		if let Some(expires) = self.own_presence_expires {
+			if self.own_presence.custom_status.is_empty() {
+				self.own_presence_expires = None;
+			} else if now >= expires {
+				self.own_presence_expires = None;
+				self.own_presence.expires_at_ms = None;
+				self.own_presence.custom_status.clear();
+				changed = true;
+				self.notify("Custom status cleared");
+			}
+		}
+		let published = self.presence_snapshot();
+		if published.valid()
+			&& !self.core.demo
+			&& let Some(host) = &self.host
+		{
+			let deduped = self.own_presence_published.as_ref() == Some(&published);
+			if !deduped {
+				let gateway_ok = host.own_presence.send(published.clone()).is_ok();
+				if gateway_ok && changed {
+					let _ = host.presence_edits.send_replace(Some(published.clone()));
+				}
+				self.own_presence_published = Some(published);
+			}
+		}
+		changed
+	}
+
+	/// Pick a status (upstream `choose_status`): only a timed DND keeps
+	/// an expiry; every other choice clears it.
+	fn choose_presence_status(
+		&mut self,
+		status: model::PresenceStatus,
+		dnd_duration_ms: Option<u64>,
+	) {
+		let expires = dnd_duration_ms
+			.filter(|_| status == model::PresenceStatus::DoNotDisturb)
+			.map(|duration| unix_now_ms().saturating_add(duration));
+		if self.own_presence.status != status || self.own_presence.status_expires_at_ms != expires {
+			self.own_presence.status = status;
+			self.own_presence.status_expires_at_ms = expires;
+			self.own_presence_changed = true;
+			self.core.revision += 1;
+		}
+	}
+
+	/// Apply the custom-status draft (upstream `custom_status_actions`
+	/// Apply): trims, sets/clears the deadline, marks changed.
+	fn apply_custom_status(&mut self) {
+		let draft = self.custom_status_draft.text().trim().to_owned();
+		let probe = model::OwnPresence {
+			status: self.own_presence.status,
+			custom_status: draft.clone(),
+			expires_at_ms: None,
+			status_expires_at_ms: None,
+		};
+		if !probe.valid() {
+			return;
+		}
+		self.own_presence.custom_status.clone_from(&draft);
+		self.custom_status_draft = TextEdit::new(draft.clone());
+		self.own_presence_expires = (!draft.is_empty())
+			.then(|| clear_after_deadline(self.custom_status_clear_after))
+			.flatten();
+		self.own_presence.expires_at_ms = self.own_presence_expires;
+		self.own_presence_changed = true;
+		self.core.revision += 1;
+	}
+
+	/// Clear the live custom status (upstream `clear_custom_status`).
+	fn clear_custom_status(&mut self) {
+		self.custom_status_draft = TextEdit::new("");
+		self.custom_status_clear_after = 0;
+		self.own_presence_expires = None;
+		self.own_presence.expires_at_ms = None;
+		if !self.own_presence.custom_status.is_empty() {
+			self.own_presence.custom_status.clear();
+			self.own_presence_changed = true;
+		}
+		self.core.revision += 1;
+	}
+
+	/// Open the account-menu presence modal, seeding the custom-status
+	/// draft from the live status (upstream `open_custom_status_editor`
+	/// seeding, shared by both rows here).
+	fn open_account_menu(&mut self) {
+		self.account_menu_open = true;
+		self.custom_status_open = false;
+		self.custom_status_draft = TextEdit::new(self.own_presence.custom_status.clone());
+		self.custom_status_clear_after = clear_after_nearest(self.own_presence_expires);
+		self.core.revision += 1;
 	}
 
 	/// Boot factory (J47): real mode when a saved login exists and
@@ -792,6 +1017,14 @@ impl App {
 			onboarding_ui: onboarding::State::default(),
 			profile_pane: None,
 			profile_viewer: None,
+			own_presence: model::OwnPresence::default(),
+			own_presence_expires: None,
+			own_presence_changed: false,
+			own_presence_published: None,
+			account_menu_open: false,
+			custom_status_open: false,
+			custom_status_draft: TextEdit::new(""),
+			custom_status_clear_after: 0,
 			notice: None,
 			font_preset: 0,
 			font_custom: String::new(),
@@ -2184,6 +2417,59 @@ fn embed_cards(message: &model::Message) -> Vec<El> {
 	cards
 }
 
+/// Status line under the user-panel name (J49): custom status wins,
+/// else the chosen status label; demo says Offline preview.
+fn presence_status_label(s: &App) -> String {
+	if s.core.demo {
+		return "Offline preview".to_owned();
+	}
+	if !s.own_presence.custom_status.is_empty() {
+		return s.own_presence.custom_status.clone();
+	}
+	crate::i18n::translate(presence_status_key(s.own_presence.status))
+}
+
+fn presence_status_key(status: model::PresenceStatus) -> &'static str {
+	match status {
+		model::PresenceStatus::Online => "status-online",
+		model::PresenceStatus::Idle => "status-idle",
+		model::PresenceStatus::DoNotDisturb => "status-dnd",
+		model::PresenceStatus::Invisible => "account-menu-status-invisible",
+	}
+}
+
+/// Presence dot color (Discord glyphs; the shell paints a plain dot).
+fn own_presence_dot_color(status: model::PresenceStatus) -> Color {
+	match status {
+		model::PresenceStatus::Online => Color::srgb(0x23a55a),
+		model::PresenceStatus::Idle => Color::srgb(0xf0b232),
+		model::PresenceStatus::DoNotDisturb => Color::srgb(0xf23f43),
+		model::PresenceStatus::Invisible => Color::srgb(0x80848e),
+	}
+}
+
+/// Timed-DND submenu durations (upstream `DND_DURATIONS`).
+const DND_DURATIONS: [(&str, Option<u64>); 6] = [
+	(
+		"account-menu-presence-duration-15-minutes",
+		Some(15 * 60_000),
+	),
+	("account-menu-presence-duration-1-hour", Some(60 * 60_000)),
+	(
+		"account-menu-presence-duration-8-hours",
+		Some(8 * 60 * 60_000),
+	),
+	(
+		"account-menu-presence-duration-24-hours",
+		Some(24 * 60 * 60_000),
+	),
+	(
+		"account-menu-presence-duration-3-days",
+		Some(3 * 24 * 60 * 60_000),
+	),
+	("account-menu-presence-duration-forever", None),
+];
+
 fn guild_initials(name: &str) -> String {
 	// First letter of the first two alphanumeric words ("Robin (synthetic)" -> "R",
 	// "Synthetic workspace" -> "SW"); parenthetical qualifiers don't count.
@@ -2393,9 +2679,9 @@ fn channel_row(s: &App, channel: &model::Channel) -> El {
 }
 
 fn user_panel(s: &App) -> El {
-	let (name, status) = match &s.core.user {
-		Some(u) => (u.name.clone(), "Offline preview"),
-		None => ("You (synthetic)".to_owned(), "Offline preview"),
+	let (name, status_label) = match &s.core.user {
+		Some(u) => (u.name.clone(), presence_status_label(s)),
+		None => ("You (synthetic)".to_owned(), presence_status_label(s)),
 	};
 	col()
 		.key("user-panel")
@@ -2411,12 +2697,12 @@ fn user_panel(s: &App) -> El {
 				.center_y()
 				.child(
 					avatar_tile("user-avatar".into(), &guild_initials(&name), 32.0, azure())
-						.on_press(|a: &mut App| a.open_profile_settings()),
+						.on_press(|a: &mut App| a.open_account_menu()),
 				)
 				.child(
 					col()
 						.grow(1.0)
-						.on_press(|a: &mut App| a.open_profile_settings())
+						.on_press(|a: &mut App| a.open_account_menu())
 						.child(
 							muted_text(name)
 								.truncate()
@@ -2424,7 +2710,7 @@ fn user_panel(s: &App) -> El {
 								.key("user-name"),
 						)
 						.child(
-							muted_text(status)
+							muted_text(status_label)
 								.truncate()
 								.color(col_muted())
 								.key("user-status"),
@@ -3673,6 +3959,9 @@ fn with_overlays(s: &App, shell: El) -> El {
 	if s.profile_viewer.is_some() {
 		root = root.child(profile_viewer::draw(s));
 	}
+	if s.account_menu_open {
+		root = root.child(overlays::account_menu_dialog(s));
+	}
 	if s.server_menu_for.is_some() {
 		root = root.child(server_settings::server_menu(s));
 	}
@@ -4100,6 +4389,7 @@ fn main() {
 		],
 		poll: Some(|a: &mut App, _t: f64, _tx: &mut Tx| {
 			let mut changed = a.drain_host_events();
+			changed |= a.sync_own_presence();
 			changed |= onboarding::sync(a);
 			changed |= channel_dialog::sync(a);
 			let before = a.component_modal.as_ref().map(|d| d.modal.id);
@@ -4176,6 +4466,11 @@ fn main() {
 				}
 				if a.profile_viewer.is_some() {
 					profile_viewer::close(a);
+					consumed = true;
+				}
+				if a.account_menu_open {
+					a.account_menu_open = false;
+					a.custom_status_open = false;
 					consumed = true;
 				}
 				if a.thread_create_channel.is_some() {
@@ -4594,7 +4889,7 @@ mod tests {
 	}
 
 	#[test]
-	fn user_panel_gear_opens_settings_and_avatar_opens_profile() {
+	fn user_panel_gear_opens_settings_and_avatar_opens_account_menu() {
 		let mut rt = run_at(1120.0, 760.0);
 		let (x, y) = rt.find("user-settings").expect("gear present");
 		rt.pointer_down(x, y);
@@ -4610,11 +4905,20 @@ mod tests {
 		rt.pointer_down(x, y);
 		rt.pointer_up(x, y);
 		rt.frame(0.0);
-		assert!(has_key(&rt, "settings-modal"), "avatar opens Settings");
 		assert!(
-			has_key(&rt, "profile-page"),
-			"avatar lands on Settings > Profile"
+			has_key(&rt, "account-menu-modal"),
+			"avatar opens account menu"
 		);
+		assert!(
+			has_key(&rt, "custom-status-input"),
+			"custom status editor mounted"
+		);
+		// Settings > Profile stays reachable via the gear, not the avatar.
+		let (x, y) = rt.find("account-menu-close").expect("account menu close");
+		rt.pointer_down(x, y);
+		rt.pointer_up(x, y);
+		rt.frame(0.0);
+		assert!(!has_key(&rt, "account-menu-modal"), "close dismisses menu");
 	}
 
 	#[test]

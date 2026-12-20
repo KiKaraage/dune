@@ -1704,3 +1704,228 @@ pub fn join_server_dialog(s: &App) -> El {
 	);
 	modal_layer("join-server-modal", 480.0, card)
 }
+
+// ---------- Account menu: presence + custom status (J49) ----------
+
+fn presence_row(
+	key: &str,
+	status: model::PresenceStatus,
+	label: String,
+	description: &str,
+	selected: bool,
+	on_press: impl Fn(&mut App) + 'static,
+) -> El {
+	let mut card = row()
+		.key(key.to_owned())
+		.w_full()
+		.min_h(44.0)
+		.radius(6.0)
+		.px(10.0)
+		.py(8.0)
+		.gap(10.0)
+		.center_y()
+		.fill(if selected {
+			col_selected()
+		} else {
+			col_input()
+		})
+		.on_press(move |a: &mut App| on_press(a))
+		.child(
+			el().key(format!("{key}-dot"))
+				.w(12.0)
+				.h(12.0)
+				.radius(6.0)
+				.fill(crate::own_presence_dot_color(status)),
+		)
+		.child(
+			body_text(label)
+				.color(col_strong())
+				.key(format!("{key}-label")),
+		);
+	if !description.is_empty() {
+		card = card.child(
+			muted_text(description.to_owned())
+				.key(format!("{key}-description"))
+				.grow(1.0),
+		);
+	}
+	card
+}
+
+/// Account-menu modal (upstream `account_menu` presence rows): status
+/// picker incl. timed DND durations, then the custom-status editor.
+/// Both write through `App::sync_own_presence` on the next poll; in
+/// demo mode they stay local-only (upstream demo behavior).
+pub fn account_menu_dialog(s: &App) -> El {
+	let status = s.own_presence.status;
+	let mut card = col().key("account-menu").w_full().gap(8.0);
+	card = card.child(
+		body_text(t("account-menu-custom-status"))
+			.color(col_strong())
+			.key("account-menu-title"),
+	);
+	for choice in model::PresenceStatus::ALL {
+		let key_str = crate::presence_status_key(choice);
+		let label = t(key_str);
+		let description = match choice {
+			model::PresenceStatus::DoNotDisturb => {
+				t("account-menu-presence-menu-you-will-not-receive-desktop-notifications")
+			}
+			model::PresenceStatus::Invisible => {
+				t("account-menu-presence-menu-you-will-appear-offline")
+			}
+			_ => String::new(),
+		};
+		let selected = status == choice;
+		card = card.child(presence_row(
+			&format!("presence-{}", choice.wire()),
+			choice,
+			label,
+			&description,
+			selected,
+			move |a: &mut App| {
+				a.choose_presence_status(choice, None);
+				a.account_menu_open = false;
+				a.core.revision += 1;
+			},
+		));
+		if choice == model::PresenceStatus::DoNotDisturb && selected {
+			for (i, (key, duration)) in crate::DND_DURATIONS.iter().enumerate() {
+				let duration = *duration;
+				card = card.child(
+					el().key(format!("presence-dnd-duration-{i}"))
+						.w_full()
+						.min_h(36.0)
+						.radius(6.0)
+						.px(18.0)
+						.py(6.0)
+						.fill(col_input())
+						.on_press(move |a: &mut App| {
+							a.choose_presence_status(model::PresenceStatus::DoNotDisturb, duration);
+							a.account_menu_open = false;
+							a.core.revision += 1;
+						})
+						.child(body_text(t(key)).color(col_strong())),
+				);
+			}
+		}
+	}
+	// Custom status section mirrors the upstream editor: live preview
+	// name, bounded single-line input, Clear-after choice, validity
+	// notice, Apply/Clear footer.
+	let draft_trimmed = s.custom_status_draft.text().trim().to_owned();
+	let probe = model::OwnPresence {
+		status,
+		custom_status: draft_trimmed.clone(),
+		expires_at_ms: None,
+		status_expires_at_ms: None,
+	};
+	let valid = probe.valid();
+	let changed = draft_trimmed != s.own_presence.custom_status
+		|| (!draft_trimmed.is_empty()
+			&& crate::clear_after_nearest(s.own_presence_expires) != s.custom_status_clear_after);
+	let mut editor = col().key("custom-status-editor").w_full().gap(8.0);
+	editor = editor.child(
+		muted_text(if s.own_presence.custom_status.is_empty() {
+			t("account-menu-custom-status-editor-no-custom-status")
+		} else {
+			t("account-menu-custom-status-edit")
+		})
+		.key("custom-status-heading"),
+	);
+	editor = editor.child(
+		row()
+			.w_full()
+			.min_h(38.0)
+			.radius(6.0)
+			.fill(col_input())
+			.px(10.0)
+			.center_y()
+			.child(
+				rune::text_input(&s.custom_status_draft, TextStyle::new(14.0, 400.0))
+					.key("custom-status-input")
+					.grow(1.0)
+					.max_len(128)
+					.placeholder(
+						t("account-menu-custom-status-editor-what-s-on-your-mind"),
+						col_faint(),
+					)
+					.on_edit(|a: &mut App| &mut a.custom_status_draft),
+			),
+	);
+	let used = s.custom_status_draft.text().chars().count();
+	editor = editor.child(muted_text(format!("{used}/128")).key("custom-status-count"));
+	editor = editor.child(
+		muted_text(t("account-menu-custom-status-editor-clear-after"))
+			.key("custom-status-clear-after-label"),
+	);
+	for (i, key) in crate::CLEAR_AFTER_KEYS.iter().enumerate() {
+		let picked = s.custom_status_clear_after == i;
+		editor = editor.child(
+			el().key(format!("custom-status-clear-after-{i}"))
+				.w_full()
+				.min_h(32.0)
+				.radius(6.0)
+				.px(10.0)
+				.py(6.0)
+				.fill(if picked { col_selected() } else { col_input() })
+				.on_press(move |a: &mut App| {
+					a.custom_status_clear_after = i;
+					a.core.revision += 1;
+				})
+				.child(body_text(t(key)).color(col_strong())),
+		);
+	}
+	if !valid {
+		editor = editor.child(
+			muted_text(t(
+				"account-menu-custom-status-editor-use-up-to-128-characters-without-control-characters",
+			))
+			.color(Color::srgb(0xef5561))
+			.key("custom-status-invalid"),
+		);
+	}
+	if let Some(note) = s.host.as_ref().and_then(|h| *h.presence_error.borrow()) {
+		editor = editor.child(muted_text(note.to_owned()).key("custom-status-host-note"));
+	}
+	let mut footer = row().w_full().gap(8.0).justify_end();
+	let clearable = !s.own_presence.custom_status.is_empty() || !draft_trimmed.is_empty();
+	if clearable {
+		footer = footer.child(action_button(
+			"custom-status-clear",
+			t("account-menu-custom-status-actions-clear"),
+			false,
+			|a: &mut App| {
+				a.clear_custom_status();
+			},
+		));
+	}
+	footer = footer.child(
+		el().key("custom-status-apply")
+			.radius(6.0)
+			.fill(if valid && changed {
+				crate::azure()
+			} else {
+				col_input()
+			})
+			.px(14.0)
+			.py(8.0)
+			.center()
+			.on_press(|a: &mut App| {
+				a.apply_custom_status();
+			})
+			.child(body_text(t("account-menu-custom-status-actions-apply")).color(col_strong())),
+	);
+	editor = editor.child(footer);
+	card = card.child(editor);
+	card = card.child(row().w_full().justify_end().child(action_button(
+		"account-menu-close",
+		t("forwarding-show-cancel"),
+		false,
+		|a: &mut App| {
+			a.account_menu_open = false;
+			a.custom_status_open = false;
+		},
+	)));
+	modal_layer("account-menu-modal", 420.0, card)
+}
