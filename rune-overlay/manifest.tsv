@@ -50,3 +50,4 @@ tools/rune-spikes/src/bin/login_coexistence.rs	-
 tools/rune-spikes/src/bin/narrow_mode.rs	-
 tools/rune-spikes/src/bin/timeline_virtual.rs	-
 tools/rune-shell/src/profile_viewer.rs	-
+tools/rune-shell/src/host.rs	-
