@@ -31,6 +31,7 @@
 
 mod channel_dialog;
 mod composer;
+mod credentials;
 mod emoticons;
 mod extensions_ui;
 mod host;

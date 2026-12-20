@@ -753,43 +753,20 @@ pub fn start_host(
 	Some(Host::start(&handle, secret, generation, expected_user))
 }
 
-/// Restore a saved login (J47). Configures the plaintext fallback dir
-/// before any read (upstream parity) and reads through the platform
-/// store; the token never leaves the OS keyring/plaintext file and is
-/// never logged. Platform is built without `development-data` here, so
-/// this reads the production entry; the development-flavor entry
-/// (`discord-session.development` / `serein-development`) needs a
-/// per-name public loader upstream and is a follow-up.
+/// Restore a saved login (J47). Production flavor first, then the
+/// `development-data` flavor, each through the same store order the egui
+/// app writes: plaintext fallback file (if the dir exists and no stale
+/// marker fences it), then the OS keyring. Implemented locally
+/// (`credentials.rs`) instead of linking `platform`, whose winit/webkit
+/// graph cannot build headless; semantics mirror
+/// `platform::load_login` exactly. The token never leaves the store and
+/// is never logged.
 pub fn restore_saved_login() -> Option<(Arc<SessionSecret>, Option<model::Id>)> {
-	configure_plaintext();
-	match platform::load_session() {
-		Ok(Some(secret)) => {
+	for name in ["discord-session", "discord-session.development"] {
+		if let Ok(Some(secret)) = crate::credentials::load_login(name) {
 			let hint = secret.account_hint();
-			Some((Arc::new(secret), hint))
+			return Some((Arc::new(secret), hint));
 		}
-		_ => None,
 	}
-}
-
-fn configure_plaintext() {
-	// Mirrors upstream: <data_dir>/plaintext-login (production flavor).
-	let prod = data_root().map(|r| r.join("plaintext-login"));
-	platform::plaintext_login::configure(prod);
-}
-
-fn data_root() -> Option<std::path::PathBuf> {
-	if let Some(root) = std::env::var_os("SEREIN_DATA_DIR")
-		.filter(|v| !v.is_empty())
-		.map(std::path::PathBuf::from)
-		.filter(|p| p.is_absolute())
-	{
-		return Some(root);
-	}
-	let base = std::env::var_os("XDG_DATA_HOME")
-		.filter(|v| !v.is_empty())
-		.map(std::path::PathBuf::from)
-		.or_else(|| {
-			std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share"))
-		})?;
-	Some(base.join("serein"))
+	None
 }

@@ -36,7 +36,12 @@ btls = "=0.5.6"
 discord-gateway = { path = "../../crates/discord-gateway" }
 discord-protocol = { path = "../../crates/discord-protocol" }
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "fs"] }
-platform = { path = "../../crates/platform" }
+keyring-core = "=1.0.0"
+zeroize = "1.8"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "=5.19.0", default-features = false, features = ["blocking-api"] }
+zbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
 # wasmi family pin (J47): a fresh resolve otherwise drifts the helper
 # crates to 2.0.6 while wasmi stays 2.0.4. Exact deps keep the shipped
 # lockfile's set. Remove only when wasmi itself moves past 2.0.4.
