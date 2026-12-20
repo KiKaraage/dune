@@ -82,3 +82,14 @@ unauthenticated public reads) and compares it with the rev pinned in
 - The main build workflow's cron remains disabled; this is the only daily
   cron. The updater commits with a bot identity on the PR branch; all Cargo
   work stays in CI.
+- The first updater PR (#1, rev `2c94f103`) was opened manually because the
+  repo does not allow Actions to create PRs. The workflow now writes a
+  concise PR body (full report committed in the branch) to stay under GitHub's
+  65,536-character limit. PR #1 is open for owner review/merge; main still
+  pins `974a6c17` until it merges.
+- Flatpak cargo target cache: the manifest builds with
+  `--target-dir target/rune-shell`, so the in-sandbox target is
+  `tools/rune-shell/target/rune-shell`. Restoring that target still rebuilt
+  every unit (warm Build Flatpak 9m25s vs cold 8m57s with a 1.35 GB restore),
+  so the CI cache is disabled (`eea649b`); `build.py` keeps the corrected path
+  and `--target-cache` for a future retry.

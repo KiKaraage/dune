@@ -1340,3 +1340,36 @@ recorded, so its opencode diff notes that; later runs diff from the recorded
 commit. The main build cron remains disabled. All Cargo work stays in CI; the
 automation commits with a bot identity on the PR branch, and the owner
 reviews/adjusts/merges.
+
+### J42 — 2026-12-20: Flatpak cargo target cache — path fix, measured, disabled
+
+The Flatpak manifest builds the shell with `--target-dir target/rune-shell`, so
+the in-sandbox target is `tools/rune-shell/target/rune-shell`, not
+`tools/rune-shell/target`. Earlier saves/restores used the host tarball target
+(`serein/tools/rune-shell/target`) or the intermediate dir, so a warm run
+restored ~1.3 GB and still rebuilt from scratch.
+
+`2b9cb3c` restored/saved the correct in-sandbox target and keyed the cache on
+the sereef tracked sources (`git ls-files -s .`). Measurements:
+
+- Cold `50553617935` (`2b9cb3c`): pinned 14m39s, Build Flatpak 8m57s, saved
+  1,350 MB (`.../target/rune-shell` → `flatpak-cargo-target`,
+  `source exists=True`).
+- Warm rerun of the same commit: pinned 14m34s, Build Flatpak 9m25s, restored
+  1,350 MB, but cargo still compiled every unit (7m35s) and re-saved the
+  target. The restored target was not reusable (path/toolchain fingerprint
+  mismatch; the build uses the copied host sysroot/SDK rustc), so the hit gave
+  no rebuild savings.
+- `fc09c50` (host target, before the path fix): warm Build Flatpak 8m18s vs
+  cold 7m27s, no save (in-sandbox target cleaned/wrong path).
+
+Decision: the cache is net-negative (restore/save overhead without a reusable
+hit), so `eea649b` removes the CI cache steps and the `--target-cache`
+argument. No-cache validation `50556987508`: pinned 12m26s, latest 4m14s,
+walkthrough 49s, publish 7s. `build.py` keeps the corrected in-sandbox target
+path and `--target-cache` (7/7 unit tests) for a future retry once the
+fingerprint mismatch is understood; the Flatpak build remains ~8–9m cold.
+
+The Rune pin PR #1 (`2c94f103`) is still open for owner review/merge; main
+still pins `974a6c17` until then. The Flatpak revert is independent of the
+pin branch.
