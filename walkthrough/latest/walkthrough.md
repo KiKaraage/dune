@@ -1,6 +1,6 @@
 # Serein Rune shell walkthrough
 
-Captured from `d9695a17564b05780b2884fbb9754700ae175b7c` (run `50558624654`) with Rune's headless capture engine.
+Captured from `0aa09fc6b2d2e00de781b70d32046e2d1858b0ef` (run `50660255026`) with Rune's headless capture engine.
 Viewport: `1280x800` at scale 1, theme `dark`.
 
 Each section has a still and an embedded short clip. The media files
@@ -11,37 +11,38 @@ video tags. The download link is a fallback for viewers that block video.
 ## Index
 
 1. [Channels](#channels)
-2. [Settings](#settings)
-3. [Server menu](#server-menu)
-4. [Server settings](#server-settings)
-5. [Server notification settings](#server-notifications)
-6. [Server privacy](#server-privacy)
-7. [Leave server](#server-leave)
-8. [Create invite](#server-invite)
-9. [Invite link settings](#server-invite-settings)
-10. [Create thread](#thread-create)
-11. [New Message](#new-message)
-12. [Onboarding / rules](#onboarding)
-13. [Message menu](#menu)
-14. [Spoiler](#spoiler)
-15. [Voice](#voice)
-16. [Call](#call)
-17. [Forum](#forum)
-18. [Search](#search)
-19. [Friends](#friends)
-20. [Thread](#thread)
-21. [Home / DMs](#home)
-22. [Polls](#polls)
-23. [Components](#components)
-24. [Stickers](#sticker)
-25. [Forward message](#forward)
-26. [Profile](#profile)
-27. [Join server](#join)
-28. [Picker](#picker)
-29. [Edit message](#edit)
-30. [Title bar](#titlebar)
-31. [Settings > General (title bar)](#settings-general)
-32. [Settings > Profile](#settings-profile)
+2. [Channel Dialog](#channel-dialog)
+3. [Settings](#settings)
+4. [Server menu](#server-menu)
+5. [Server settings](#server-settings)
+6. [Server notification settings](#server-notifications)
+7. [Server privacy](#server-privacy)
+8. [Leave server](#server-leave)
+9. [Create invite](#server-invite)
+10. [Invite link settings](#server-invite-settings)
+11. [Create thread](#thread-create)
+12. [New Message](#new-message)
+13. [Onboarding / rules](#onboarding)
+14. [Message menu](#menu)
+15. [Spoiler](#spoiler)
+16. [Voice](#voice)
+17. [Call](#call)
+18. [Forum](#forum)
+19. [Search](#search)
+20. [Friends](#friends)
+21. [Thread](#thread)
+22. [Home / DMs](#home)
+23. [Polls](#polls)
+24. [Components](#components)
+25. [Stickers](#sticker)
+26. [Forward message](#forward)
+27. [Profile](#profile)
+28. [Join server](#join)
+29. [Picker](#picker)
+30. [Edit message](#edit)
+31. [Title bar](#titlebar)
+32. [Settings > General (title bar)](#settings-general)
+33. [Settings > Profile](#settings-profile)
 
 ## channels
 
@@ -50,6 +51,14 @@ video tags. The download link is a fallback for viewers that block video.
 <video controls preload="none" src="channels.mp4" aria-label="channels clip"></video>
 
 [Download the 2s clip](channels.mp4)
+
+## channel-dialog
+
+![channel-dialog](channel-dialog.png)
+
+<video controls preload="none" src="channel-dialog.mp4" aria-label="channel-dialog clip"></video>
+
+[Download the 2s clip](channel-dialog.mp4)
 
 ## settings
 

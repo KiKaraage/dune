@@ -1,10 +1,10 @@
 rune: anchored overlay "shell-root/window-root/window-body/shell-wide/main-pane/main-body/conversation/message-menu" could not resolve anchor "msg-1547396941086720001"; suppressed (never drawn at origin)
-rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 24.97 ms, frame cpu mean 24.972 ms p50 24.972 p95 24.972 max 24.972, 1079 instances
-rune: frame cpu p99 24.972 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
+rune: 1 frames at 60 fps, gpu init 0.3 ms, first frame 25.75 ms, frame cpu mean 25.753 ms p50 25.753 p95 25.753 max 25.753, 1079 instances
+rune: frame cpu p99 25.753 ms, over budget 0 of 0 frames after the first (16.67 ms a frame at 60 fps)
 rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 0 (the window draws none; forced cpu p50 0.000 p95 0.000 ms), layout nodes 233, glyphs 996
 rune: anchored overlay "shell-root/window-root/window-body/shell-wide/main-pane/main-body/conversation/message-menu" could not resolve anchor "msg-1547396941086720001"; suppressed (never drawn at origin)
 rune: wrote walkout/menu.mp4 (60 frames at 30 fps)
-rune: 60 frames in 0.45 s wall (134.6 frames/s)
-rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 24.40 ms, frame cpu mean 2.777 ms p50 2.259 p95 5.665 max 24.404, 1079 instances
-rune: frame cpu p99 6.242 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
-rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 2.246 p95 4.571 ms), layout nodes 233, glyphs 996
+rune: 60 frames in 0.46 s wall (130.5 frames/s)
+rune: 60 frames at 30 fps, gpu init 0.3 ms, first frame 25.20 ms, frame cpu mean 2.750 ms p50 2.271 p95 5.263 max 25.199, 1079 instances
+rune: frame cpu p99 6.208 ms, over budget 0 of 59 frames after the first (33.33 ms a frame at 30 fps)
+rune: animating frames 0 (cpu p50 0.000 p95 0.000 ms), at-rest frames 59 (the window draws none; forced cpu p50 2.238 p95 4.640 ms), layout nodes 233, glyphs 996

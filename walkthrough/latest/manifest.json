@@ -1,13 +1,13 @@
 {
   "schema": "dune-walkthrough-v1",
   "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
-  "source_commit": "d9695a17564b05780b2884fbb9754700ae175b7c",
-  "run_id": "50558624654",
+  "source_commit": "0aa09fc6b2d2e00de781b70d32046e2d1858b0ef",
+  "run_id": "50660255026",
   "repo": "KiKaraage/dune",
   "binary": {
     "path": "serein",
-    "sha256": "b6a77a07fe2368ddb1cfad48bdb6aa7b7762e5b2b4ab38bb172f6474ce56c11d",
-    "bytes": 37910720
+    "sha256": "cb0ecdd939ed0e0ae77dae328b1bb9d255ed7af21e0eb881664abcc30f42d926",
+    "bytes": 37954624
   },
   "capture": {
     "engine": "rune-headless",
@@ -26,7 +26,7 @@
       "--video"
     ]
   },
-  "generated_at": "2026-12-20T00:33:57.763694+00:00",
+  "generated_at": "2026-12-20T18:20:15.125285+00:00",
   "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "scenes": [
     {
@@ -37,6 +37,15 @@
       "mp4_bytes": 68588,
       "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
       "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+    },
+    {
+      "scene": "channel-dialog",
+      "png": "channel-dialog.png",
+      "mp4": "channel-dialog.mp4",
+      "png_bytes": 111583,
+      "mp4_bytes": 52177,
+      "png_sha256": "1dd62f5b55726526b1c5277b7160fdbb1027855ad328075ae7119689a4af484b",
+      "mp4_sha256": "c75a07e748aa338cd6dc7f27a03cd67eab7c6bed08f2988ecbbddfd1deea3070"
     },
     {
       "scene": "settings",
