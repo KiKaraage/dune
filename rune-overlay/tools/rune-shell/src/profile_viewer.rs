@@ -232,7 +232,7 @@ pub fn draw(s: &App) -> El {
 	card = card.child(tabs);
 
 	let body_key = if loading {
-		"profile-viewer-loading"
+		"profile-viewer-loading-body"
 	} else {
 		match dialog.tab {
 			Tab::Board => "profile-viewer-board-empty",

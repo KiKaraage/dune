@@ -1760,7 +1760,7 @@ pub fn account_menu_dialog(s: &App) -> El {
 	let status = s.own_presence.status;
 	let mut card = col().key("account-menu").w_full().gap(8.0);
 	card = card.child(
-		body_text(t("account-menu-custom-status"))
+		body_text(t("account-menu-account-menu-custom-status"))
 			.color(col_strong())
 			.key("account-menu-title"),
 	);
