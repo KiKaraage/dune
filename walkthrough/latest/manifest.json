@@ -1,13 +1,13 @@
 {
   "schema": "dune-walkthrough-v1",
   "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
-  "source_commit": "0aa09fc6b2d2e00de781b70d32046e2d1858b0ef",
-  "run_id": "50660255026",
+  "source_commit": "61d6c8565d05bd2e105ce938824c27efc8471575",
+  "run_id": "50683234602",
   "repo": "KiKaraage/dune",
   "binary": {
     "path": "serein",
-    "sha256": "cb0ecdd939ed0e0ae77dae328b1bb9d255ed7af21e0eb881664abcc30f42d926",
-    "bytes": 37954624
+    "sha256": "c77cac7ad0791ab86e62afb233e07fa5dec8cda4e231745791a8aa181be90a5e",
+    "bytes": 49209952
   },
   "capture": {
     "engine": "rune-headless",
@@ -26,7 +26,7 @@
       "--video"
     ]
   },
-  "generated_at": "2026-12-20T18:20:15.125285+00:00",
+  "generated_at": "2026-12-20T22:35:31.595656+00:00",
   "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "scenes": [
     {
@@ -267,10 +267,19 @@
       "scene": "profile",
       "png": "profile.png",
       "mp4": "profile.mp4",
-      "png_bytes": 144551,
-      "mp4_bytes": 70586,
-      "png_sha256": "22c29f9ef378bd1bf3afdad4e202799ca6b9029924f65fc2f0f0358ce6f04239",
-      "mp4_sha256": "7e2123bb6884b90bdbffee96b412c193b6afb87dcf2cbf5e64731f3c427e32dc"
+      "png_bytes": 146482,
+      "mp4_bytes": 71600,
+      "png_sha256": "958581706ed42eee59de0e44d6603389fb358d796108515236d489a3cb73d70a",
+      "mp4_sha256": "059079a7a68670e87b660cdfd9353f79a6b26fede3a0f9f6984f84e8bc0f052f"
+    },
+    {
+      "scene": "profile-viewer",
+      "png": "profile-viewer.png",
+      "mp4": "profile-viewer.mp4",
+      "png_bytes": 93175,
+      "mp4_bytes": 42451,
+      "png_sha256": "065c98c96b0d443d1737f24231ab3981e6b5a973fb543f39ca36e8ae0a92212b",
+      "mp4_sha256": "5179f97f7a3249b42f713f737b4183e4123f01814a63cdeef48fec598f71ce16"
     },
     {
       "scene": "join",

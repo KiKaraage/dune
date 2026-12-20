@@ -1,6 +1,6 @@
 # Serein Rune shell walkthrough
 
-Captured from `0aa09fc6b2d2e00de781b70d32046e2d1858b0ef` (run `50660255026`) with Rune's headless capture engine.
+Captured from `61d6c8565d05bd2e105ce938824c27efc8471575` (run `50683234602`) with Rune's headless capture engine.
 Viewport: `1280x800` at scale 1, theme `dark`.
 
 Each section has a still and an embedded short clip. The media files
@@ -37,12 +37,13 @@ video tags. The download link is a fallback for viewers that block video.
 25. [Stickers](#sticker)
 26. [Forward message](#forward)
 27. [Profile](#profile)
-28. [Join server](#join)
-29. [Picker](#picker)
-30. [Edit message](#edit)
-31. [Title bar](#titlebar)
-32. [Settings > General (title bar)](#settings-general)
-33. [Settings > Profile](#settings-profile)
+28. [Profile Viewer](#profile-viewer)
+29. [Join server](#join)
+30. [Picker](#picker)
+31. [Edit message](#edit)
+32. [Title bar](#titlebar)
+33. [Settings > General (title bar)](#settings-general)
+34. [Settings > Profile](#settings-profile)
 
 ## channels
 
@@ -259,6 +260,14 @@ video tags. The download link is a fallback for viewers that block video.
 <video controls preload="none" src="profile.mp4" aria-label="profile clip"></video>
 
 [Download the 2s clip](profile.mp4)
+
+## profile-viewer
+
+![profile-viewer](profile-viewer.png)
+
+<video controls preload="none" src="profile-viewer.mp4" aria-label="profile-viewer clip"></video>
+
+[Download the 2s clip](profile-viewer.mp4)
 
 ## join
 
