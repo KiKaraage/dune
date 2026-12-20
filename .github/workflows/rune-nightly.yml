@@ -133,41 +133,6 @@ jobs:
         working-directory: serein/tools/rune-shell
         run: time cargo test --locked
 
-      - name: Install Flatpak build environment
-        if: matrix.lane == 'pinned'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          time flatpak install --user --noninteractive --no-related flathub \
-            org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
-
-      - name: Clear stale Flatpak build dir
-        if: matrix.lane == 'pinned'
-        working-directory: serein
-        run: rm -rf target/flatpak-build
-
-      - name: Build Flatpak in background (parallel with tarball)
-        if: matrix.lane == 'pinned'
-        working-directory: serein
-        run: |
-          # Start the pinned Flatpak build first; the tarball build runs
-          # concurrently and the wait step below gates the job on it. The
-          # exit status/elapsed are written to /tmp so the wait step can
-          # surface failures even though the build is not a child of that
-          # step's shell.
-          setsid bash -c '
-            start=$(date +%s)
-            rc=0
-            python3 -m unittest discover -s packaging/flatpak -p "test_*.py" || rc=$?
-            if [ "$rc" -eq 0 ]; then
-              time python3 packaging/flatpak/build.py target/flatpak-build || rc=$?
-            fi
-            echo "$rc" > /tmp/flatpak-exit
-            echo "$(( $(date +%s) - start ))" > /tmp/flatpak-elapsed
-          ' > /tmp/flatpak-build.log 2>&1 < /dev/null &
-          echo "Flatpak build started; tarball builds in parallel"
-
       - name: Build tarball (x64)
         working-directory: serein
         run: |
@@ -183,25 +148,26 @@ jobs:
           desktop-file-validate dist-pkg/share/applications/cz.viceverse.serein.desktop
           tar -czf "serein-rune-${{ matrix.lane }}-linux-x86_64.tar.gz" -C dist-pkg .
 
-      - name: Wait for Flatpak build (parallel with tarball)
+      - name: Install Flatpak build environment
         if: matrix.lane == 'pinned'
         run: |
-          for _ in $(seq 1 720); do
-            [ -f /tmp/flatpak-exit ] && break
-            sleep 5
-          done
-          if [ ! -f /tmp/flatpak-exit ]; then
-            echo "Flatpak build did not finish within the wait window"
-            tail -200 /tmp/flatpak-build.log || true
-            exit 1
-          fi
-          echo "Flatpak build elapsed: $(cat /tmp/flatpak-elapsed)s"
-          status=$(cat /tmp/flatpak-exit)
-          tail -50 /tmp/flatpak-build.log
-          if [ "$status" -ne 0 ]; then
-            echo "Flatpak build failed with status $status"
-            exit "$status"
-          fi
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          time flatpak install --user --noninteractive --no-related flathub \
+            org.gnome.Sdk//51 org.gnome.Platform//51 org.freedesktop.Sdk.Extension.llvm22//26.08
+
+      - name: Clear stale Flatpak build dir
+        if: matrix.lane == 'pinned'
+        working-directory: serein
+        run: rm -rf target/flatpak-build
+
+      - name: Build Flatpak (x64, pinned lane only — canary stops at tests+tarball)
+        if: matrix.lane == 'pinned'
+        working-directory: serein
+        run: |
+          python3 -m unittest discover -s packaging/flatpak -p 'test_*.py'
+          time python3 packaging/flatpak/build.py target/flatpak-build
 
       - name: Upload tarball artifact
         uses: actions/upload-artifact@v7.0.1
