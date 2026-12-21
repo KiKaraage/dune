@@ -28,6 +28,12 @@ impl Solver {
 		self.view = None;
 	}
 
+	/// Whether a solver view is open (J53 idle wake: the poll hook
+	/// self-schedules while the view polls for a solution).
+	pub fn has_view(&self) -> bool {
+		self.view.is_some()
+	}
+
 	/// Advance the active challenge. Returns a resume command to drain
 	/// when the user solved it. Mirrors upstream `Captcha::sync` minus
 	/// the egui/winit bounds plumbing (the Linux view is a standalone

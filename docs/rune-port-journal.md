@@ -1563,3 +1563,15 @@ call `log_out()` (forget + reset + sign-in screen; demo resets to the
 fixture). Boot's host-start failure lands on the sign-in screen with the
 failure visible instead of silently showing demo data. The native
 web-login/QR flow and account switching remain follow-ups.
+
+### J53 — 2026-12-21: idle wake — gateway events land while the window rests
+
+The Rune poll hook only ran when the loop woke (input/animations), so
+gateway messages, typing and presence deadlines sat unread in a quiet
+window until the next interaction — upstream egui repaints on every
+host emit. Two cooperating drivers now keep the loop ticking while a
+real session or solver view is live: a wake thread in `main` calls
+`AppHandle::wake()` every 250 ms (runs poll even while hidden), and the
+poll hook self-schedules `Tx::wake_after(250 ms)` in the same condition
+(Rune collapses deadlines; hidden windows floor at ~60 Hz, so no spin).
+Demo mode never self-wakes. `Solver::has_view()` exposes the view gate.

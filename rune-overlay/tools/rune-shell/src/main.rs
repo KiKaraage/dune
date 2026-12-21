@@ -141,6 +141,12 @@ use rune::{
 use rune_kit_core::glyphs;
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicU8, AtomicU32, Ordering};
+use std::time::Duration;
+
+/// Idle-wake cadence (J53): the wake thread calls `AppHandle::wake()`
+/// at this interval and the poll hook self-schedules the same, so a
+/// resting window still drains gateway events within one tick.
+const HOST_WAKE_INTERVAL: Duration = Duration::from_millis(250);
 
 // Active palette/accent/time style, updated each frame from App settings.
 static THEME_PRESET: AtomicU8 = AtomicU8::new(0);
@@ -4591,7 +4597,7 @@ fn main() {
 			("picker", |s| s.apply_scene("picker")),
 			("edit", |s| s.apply_scene("edit")),
 		],
-		poll: Some(|a: &mut App, _t: f64, _tx: &mut Tx| {
+		poll: Some(|a: &mut App, _t: f64, tx: &mut Tx| {
 			let mut changed = a.drain_host_events();
 			changed |= a.sync_own_presence();
 			changed |= verification::sync(a);
@@ -4602,6 +4608,17 @@ fn main() {
 			overlays::sync_component_modal(a);
 			let after = a.component_modal.as_ref().map(|d| d.modal.id);
 			changed |= before != after;
+			// Idle wake (J53): while a real session or solver view is
+			// live, keep the loop ticking so gateway events, presence
+			// deadlines and solver polls land while the window rests.
+			// The wake thread in `main` drives `AppHandle::wake()`;
+			// this self-schedules the next poll at the display floor
+			// (Rune collapses deadlines, ~60 Hz when hidden) so the
+			// cadence survives even if the thread is delayed. Demo mode
+			// never self-wakes (no session to keep fresh).
+			if a.host.is_some() || a.solver.has_view() {
+				tx.wake_after(HOST_WAKE_INTERVAL);
+			}
 			changed
 		}),
 		on_key: Some(|a: &mut App, ev: &rune::KeyEvent, _tx: &mut Tx| {
@@ -4758,6 +4775,18 @@ fn main() {
 	let app = rune::App::new(spec)
 		.app_id("cz.viceverse.serein")
 		.cpu_first(renderer.cpu_first());
+	// Idle wake (J53): the poll hook schedules a periodic self-wake
+	// while a real session or solver view is live, but polls only run
+	// when the loop wakes. This thread is the wake driver: every
+	// HOST_WAKE_INTERVAL it calls `AppHandle::wake()`, which runs poll
+	// (even while the window is hidden) so gateway events, presence
+	// deadlines and solver polls land while the user rests — upstream
+	// egui `request_repaint` parity, without a spin loop.
+	let app_handle = app.handle();
+	std::thread::spawn(move || loop {
+		std::thread::sleep(HOST_WAKE_INTERVAL);
+		app_handle.wake();
+	});
 	match initial_title_bar_mode() {
 		TitleBarMode::Native => app.run(),
 		TitleBarMode::Custom | TitleBarMode::Hidden => app
@@ -6257,6 +6286,15 @@ mod tests {
 			rt.state.channel_dialog.is_none(),
 			"generation change closes the dialog"
 		);
+	}
+
+	#[test]
+	fn idle_wake_interval_is_bounded() {
+		// J53: fast enough that gateway events feel live, slow enough
+		// that a resting window does not spin the loop.
+		assert_eq!(HOST_WAKE_INTERVAL, Duration::from_millis(250));
+		assert!(HOST_WAKE_INTERVAL >= Duration::from_millis(100));
+		assert!(HOST_WAKE_INTERVAL <= Duration::from_secs(1));
 	}
 
 	#[test]
