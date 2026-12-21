@@ -594,7 +594,7 @@ impl Host {
 								continue;
 							}
 							write_order.invalidate_typing();
-							let order = Mutex::new(order_u.begin(None).await);
+							let order = Arc::new(Mutex::new(order_u.begin(None).await));
 							let emit_ch = emit_u.clone();
 							let order_c = order.clone();
 							let resume_order = order_u.clone();
