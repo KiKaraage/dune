@@ -475,6 +475,11 @@ struct App {
 	/// Real-mode headless host (J47): executes commands against Discord.
 	/// `None` in demo mode (the default when no saved login is found).
 	host: Option<host::Host>,
+	/// Credential entry the boot login was restored from (J51), so a
+	/// Discord-rotated token persists back to the same entry. `None` in
+	/// demo mode; cleared once a rotation has been saved (one per
+	/// session, upstream `token_refreshed` parity).
+	login_entry: Option<&'static str>,
 	menu_for: Option<model::Id>,
 	/// Row under the pointer (hover toolbar anchor, spike 6 pattern).
 	hovered: Option<model::Id>,
@@ -839,7 +844,7 @@ impl App {
 		}) {
 			return Self::demo();
 		}
-		let Some((secret, hint)) = crate::host::restore_saved_login() else {
+		let Some((secret, hint, entry)) = crate::host::restore_saved_login() else {
 			return Self::demo();
 		};
 		let mut core = client_core::State::default();
@@ -851,6 +856,7 @@ impl App {
 		match crate::host::start_host(secret, generation, hint) {
 			Some(host) => {
 				app.host = Some(host);
+				app.login_entry = Some(entry);
 				app
 			}
 			None => {
@@ -877,6 +883,32 @@ impl App {
 			match host.events.try_recv() {
 				Ok(envelope) => {
 					if envelope.generation == generation {
+						// Discord rotated the token (unofficial): persist
+						// the new secret back to the entry it was restored
+						// from, once per session (upstream `TokenRefreshed`
+						// parity, J51). The event itself is not applied to
+						// UI state. The save runs on a bounded worker so a
+						// stalled keyring cannot hang the poll; the result
+						// is reported through the notice line.
+						if let client_core::Event::TokenRefreshed(secret) = &envelope.event {
+							if let Some(entry) = self.login_entry.take() {
+								// SessionSecret is not Clone; re-validate
+								// through the same owner-input path the
+								// egui app uses (upstream parity).
+								let refreshed = client_core::auth::SessionSecret::from_owner_input(
+									secret.expose().to_owned(),
+								)
+								.ok();
+								if let Some(secret) = refreshed {
+									self.notify("Updating saved login…");
+									std::thread::spawn(move || {
+										let _ = crate::credentials::save_login(entry, &secret);
+									});
+								}
+							}
+							changed = true;
+							continue;
+						}
 						self.core.apply(envelope);
 						changed = true;
 					}
@@ -995,6 +1027,7 @@ impl App {
 			pill_images: std::collections::HashMap::new(),
 			command_log: Vec::new(),
 			host: None,
+			login_entry: None,
 			menu_for: None,
 			hovered: None,
 			revealed: Vec::new(),

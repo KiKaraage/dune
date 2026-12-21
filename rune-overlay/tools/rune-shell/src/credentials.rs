@@ -10,17 +10,27 @@
 //! `credential_store` parity). Implemented here instead of linking
 //! `platform` because its winit/webkit graph cannot compile headless.
 //!
-//! Read-only: this module never writes, rotates or forgets a token.
-//! Errors collapse to `None` at the caller (any failure = demo mode).
+//! Writes are limited to persisting a Discord-rotated token back to
+//! the entry it was restored from (`save_login`, upstream parity):
+//! fence the plaintext fallback with the stale marker, delete any
+//! plain file, save to the keyring, and fall back to a plaintext file
+//! only on a confirmed `NoStore`. No other writes happen here; load
+//! errors collapse to `None` at the caller (any failure = demo mode).
 
 use client_core::auth::SessionSecret;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{
+	Mutex,
+	atomic::{AtomicU64, Ordering},
+};
 use std::time::{Duration, Instant};
 
 const SERVICE: &str = "cz.viceverse.serein";
 const MAX_BYTES: u64 = 2048;
 const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_ENTRIES: usize = 10; // Launch, eight remembered accounts and one incoming account.
+const MAX_MARKERS: usize = 64; // Bounded tombstones for native stores awaiting deletion.
+const MAX_FILES: usize = MAX_ENTRIES + MAX_MARKERS + 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CredentialError {
@@ -309,4 +319,255 @@ pub fn load_login(name: &str) -> Result<Option<SessionSecret>, CredentialError> 
 		}
 	}
 	keyring_load(name)
+}
+
+// ---- Persistence of a Discord-rotated token (upstream `save_login`) ----
+
+/// Bounded, best-effort plaintext persistence directory entries, for
+/// the marker/file caps (upstream `plaintext_login::entries` parity).
+fn entries(directory: &Path) -> Result<Vec<std::fs::DirEntry>, CredentialError> {
+	if !private_directory(directory)? {
+		return Ok(Vec::new());
+	}
+	let mut files = Vec::new();
+	for file in std::fs::read_dir(directory).map_err(|_| CredentialError::Unavailable)? {
+		if files.len() == MAX_FILES {
+			return Err(CredentialError::Unavailable);
+		}
+		files.push(file.map_err(|_| CredentialError::Unavailable)?);
+	}
+	Ok(files)
+}
+
+/// Create the plaintext dir 0700 (upstream `private_directory(create)`
+/// semantics), then report existence.
+fn private_directory_create(directory: &Path) -> Result<bool, CredentialError> {
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::DirBuilderExt;
+		std::fs::DirBuilder::new()
+			.recursive(true)
+			.mode(0o700)
+			.create(directory)
+			.map_err(|_| CredentialError::Unavailable)?;
+	}
+	#[cfg(not(unix))]
+	std::fs::create_dir_all(directory).map_err(|_| CredentialError::Unavailable)?;
+	private_directory(directory)
+}
+
+fn sync_directory(directory: &Path) -> Result<(), CredentialError> {
+	#[cfg(unix)]
+	{
+		match std::fs::File::open(directory).and_then(|file| file.sync_all()) {
+			Ok(()) => Ok(()),
+			Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+			Err(_) => Err(CredentialError::Unavailable),
+		}
+	}
+	#[cfg(not(unix))]
+	{
+		let _ = directory;
+		Ok(())
+	}
+}
+
+fn cleanup_temporary(directory: &Path) -> Result<(), CredentialError> {
+	for file in entries(directory)? {
+		let name = file.file_name();
+		let name = name.to_str().ok_or(CredentialError::Unavailable)?;
+		if name.starts_with(".pending-") || name.ends_with(".tmp") {
+			std::fs::remove_file(file.path()).map_err(|_| CredentialError::Unavailable)?;
+		}
+	}
+	sync_directory(directory)
+}
+
+/// Fence the entry with an empty `.stale-<name>` marker (upstream
+/// `mark_stale` parity): a late keyring write for the old token must
+/// not resurrect once the new one is committed elsewhere.
+fn mark_stale(directory: &Path, name: &str) -> Result<(), CredentialError> {
+	private_directory_create(directory)?;
+	let mut names = std::collections::BTreeSet::new();
+	for file in entries(directory)? {
+		let filename = file.file_name();
+		let filename = filename.to_str().ok_or(CredentialError::Unavailable)?;
+		let entry = filename.strip_prefix(".stale-").unwrap_or(filename);
+		if valid_name(entry) {
+			names.insert(entry.to_owned());
+		}
+	}
+	if !names.contains(name) && names.len() >= MAX_MARKERS {
+		return Err(CredentialError::Unavailable);
+	}
+	if !keyring_stale(directory, name)? {
+		atomic_write(directory, &format!(".stale-{name}"), b"")?;
+	}
+	Ok(())
+}
+
+fn atomic_write(directory: &Path, name: &str, bytes: &[u8]) -> Result<(), CredentialError> {
+	use std::io::Write;
+	// tempfile crate style: `.pending-…` temp in the same dir, fsync,
+	// rename over the destination, fsync the directory. No new dep:
+	// uniqueness comes from pid + counter + timestamp attempt.
+	static COUNTER: AtomicU64 = AtomicU64::new(0);
+	for _ in 0..16 {
+		let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
+		let temp_name = format!(
+			".pending-{}-{unique}-{}",
+			std::process::id(),
+			Instant::now().elapsed().as_nanos()
+		);
+		let temp_path = directory.join(&temp_name);
+		match std::fs::OpenOptions::new()
+			.write(true)
+			.create_new(true)
+			.open(&temp_path)
+		{
+			Ok(mut file) => {
+				#[cfg(unix)]
+				{
+					use std::os::unix::fs::PermissionsExt;
+					let _ = file.set_permissions(std::fs::Permissions::from_mode(0o600));
+				}
+				file.write_all(bytes)
+					.and_then(|()| file.sync_all())
+					.map_err(|_| CredentialError::Unavailable)?;
+				drop(file);
+				std::fs::rename(&temp_path, directory.join(name))
+					.map_err(|_| CredentialError::Unavailable)?;
+				return sync_directory(directory);
+			}
+			Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+			Err(_) => return Err(CredentialError::Unavailable),
+		}
+	}
+	Err(CredentialError::Unavailable)
+}
+
+fn plaintext_forget(directory: &Path, name: &str) -> Result<(), CredentialError> {
+	if !valid_name(name) {
+		return Err(CredentialError::Invalid);
+	}
+	if !private_directory(directory)? {
+		return Ok(());
+	}
+	cleanup_temporary(directory)?;
+	match std::fs::remove_file(directory.join(name)) {
+		Ok(()) => sync_directory(directory),
+		Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+		Err(_) => Err(CredentialError::Unavailable),
+	}
+}
+
+fn plain_current(directory: &Path, name: &str) -> Result<(), CredentialError> {
+	plaintext_forget(directory, name)?;
+	match std::fs::remove_file(directory.join(format!(".stale-{name}"))) {
+		Ok(()) => sync_directory(directory),
+		Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+		Err(_) => Err(CredentialError::Unavailable),
+	}
+}
+
+fn plaintext_save(directory: &Path, name: &str, secret: &SessionSecret) -> Result<(), CredentialError> {
+	if !valid_name(name) || secret.expose().len() as u64 > MAX_BYTES {
+		return Err(CredentialError::Invalid);
+	}
+	cleanup_temporary(directory)?;
+	let secrets = entries(directory)?
+		.into_iter()
+		.filter(|file| file.file_name().to_str().is_some_and(valid_name))
+		.count();
+	if !directory.join(name).exists() && secrets >= MAX_ENTRIES {
+		return Err(CredentialError::Unavailable);
+	}
+	// Commit authority before the secret: an interrupted write must not
+	// restore an older account.
+	mark_stale(directory, name)?;
+	atomic_write(directory, name, secret.expose().as_bytes())
+}
+
+/// Keyring write (upstream `save_entry` parity).
+fn keyring_save(name: &str, secret: &SessionSecret) -> Result<(), CredentialError> {
+	#[cfg(target_os = "linux")]
+	{
+		ensure_store_inner()?;
+		let entry = keyring_core::Entry::new(SERVICE, name)
+			.map_err(|error| match error {
+				keyring_core::Error::NoDefaultStore => CredentialError::NoStore,
+				_ => CredentialError::Unavailable,
+			})?;
+		return entry
+			.set_password(secret.expose())
+			.map_err(|_| CredentialError::Unavailable);
+	}
+	#[cfg(not(target_os = "linux"))]
+	{
+		let _ = (name, secret);
+		Err(CredentialError::Unavailable)
+	}
+}
+
+/// `ensure_store` without the load-side cache guards (upstream
+/// `credential_store`); shares the STORE_ATTEMPT guard.
+#[cfg(target_os = "linux")]
+fn ensure_store_inner() -> Result<(), CredentialError> {
+	const RETRY: Duration = Duration::from_secs(15);
+	if keyring_core::get_default_store().is_some() {
+		return Ok(());
+	}
+	let mut guard = STORE_ATTEMPT.lock().unwrap_or_else(|e| e.into_inner());
+	if let Some((at, error)) = *guard
+		&& at.elapsed() < RETRY
+		&& (error != CredentialError::NoStore || secret_service_absence() == error)
+	{
+		return Err(error);
+	}
+	let store = zbus_secret_service_keyring_store::Store::new().or_else(|_| {
+		activate_kwallet();
+		zbus_secret_service_keyring_store::Store::new()
+	});
+	match store {
+		Ok(store) => {
+			keyring_core::set_default_store(store);
+			*guard = None;
+			Ok(())
+		}
+		Err(_) => {
+			let error = secret_service_absence();
+			*guard = Some((Instant::now(), error));
+			Err(error)
+		}
+	}
+}
+
+/// Persist a Discord-rotated token to the entry it was restored from
+/// (upstream `save_login` order, J51): fence the plaintext fallback
+/// and retire any plain file first, save to the keyring, and only on
+/// a confirmed `NoStore` write a 0600 plaintext file. Non-Linux
+/// keyring access is unavailable in this shell, so `save` there is a
+/// plain-file write (the load path already has that shape).
+pub fn save_login(name: &str, secret: &SessionSecret) -> Result<(), CredentialError> {
+	let directory = plaintext_dir(name);
+	// Fence the entry and retire any fallback before native IO: until
+	// the keyring confirms the new token, neither an older keyring
+	// entry nor an older plain file may restore.
+	if let Some(directory) = directory.as_ref() {
+		mark_stale(directory, name)?;
+		plaintext_forget(directory, name)?;
+	}
+	match keyring_save(name, secret) {
+		Ok(()) => {
+			if let Some(directory) = directory {
+				plain_current(&directory, name)?;
+			}
+			Ok(())
+		}
+		Err(CredentialError::NoStore) => {
+			let directory = directory.ok_or(CredentialError::NoStore)?;
+			plaintext_save(&directory, name, secret)
+		}
+		Err(error) => Err(error),
+	}
 }

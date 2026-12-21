@@ -921,11 +921,11 @@ pub fn start_host(
 /// graph cannot build headless; semantics mirror
 /// `platform::load_login` exactly. The token never leaves the store and
 /// is never logged.
-pub fn restore_saved_login() -> Option<(Arc<SessionSecret>, Option<model::Id>)> {
+pub fn restore_saved_login() -> Option<(Arc<SessionSecret>, Option<model::Id>, &'static str)> {
 	for name in ["discord-session", "discord-session.development"] {
 		if let Ok(Some(secret)) = crate::credentials::load_login(name) {
 			let hint = secret.account_hint();
-			return Some((Arc::new(secret), hint));
+			return Some((Arc::new(secret), hint, name));
 		}
 	}
 	None
