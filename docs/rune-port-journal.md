@@ -1542,3 +1542,24 @@ keyring save, plaintext fallback only on confirmed `NoStore`, one per
 session) on a bounded worker, so the next launch restores the new
 token instead of the expired one. The credential entry is tracked
 from boot (`restore_saved_login` now returns it).
+
+### J52 — 2026-12-21: session lifecycle — terminal handling, expiry forget, sign-in screen
+
+The shell previously dropped the host on terminal failure with only a
+toast: no core auth transition, no sign-in path, sending pendings hung
+on "Sending" forever, and an expired saved token was retried on every
+launch with no in-shell recovery. Now, mirroring the egui poll loop:
+on terminal the host is dropped, `Disconnected` (non-ending) + `Failure`
+run through the core (auth lands Expired/Challenged via `fail()`, every
+other ending failure marks Failed), sending pendings flip to Ambiguous,
+`Failure::Expired` forgets the saved login on a bounded worker (stale-
+marker fence, keyring delete, fence retired only on confirmed deletion —
+`credentials::forget_login`), and the view gates to a new sign-in screen
+(non-demo + not Authenticating/Authenticated). The sign-in form accepts
+an owner token (`SessionSecret::from_owner_input`), saves it to the
+credential store, and connects through the headless host; demo preview
+stays one click away. Logout buttons (Settings nav + Account page) now
+call `log_out()` (forget + reset + sign-in screen; demo resets to the
+fixture). Boot's host-start failure lands on the sign-in screen with the
+failure visible instead of silently showing demo data. The native
+web-login/QR flow and account switching remain follow-ups.

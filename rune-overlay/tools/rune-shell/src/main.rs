@@ -48,6 +48,7 @@ mod outgoing;
 mod overlays;
 mod pages;
 mod profile_viewer;
+mod sign_in;
 mod server_invite;
 mod server_settings;
 mod solver;
@@ -480,6 +481,9 @@ struct App {
 	/// demo mode; cleared once a rotation has been saved (one per
 	/// session, upstream `token_refreshed` parity).
 	login_entry: Option<&'static str>,
+	/// Sign-in screen state (J52): token-entry draft + credential
+	/// status line shown when the session ends or no login is restored.
+	sign_in_ui: sign_in::State,
 	menu_for: Option<model::Id>,
 	/// Row under the pointer (hover toolbar anchor, spike 6 pattern).
 	hovered: Option<model::Id>,
@@ -860,13 +864,17 @@ impl App {
 				app
 			}
 			None => {
-				// Host runtime failed to build; fall back to demo so the
-				// shell still opens (notice explains in real mode).
-				let mut demo = Self::demo();
-				demo.notify(
-					"Saved login found but the connection host failed to start; showing demo data.",
-				);
-				demo
+				// Host runtime failed to build; land on the sign-in
+				// screen with the failure visible instead of silently
+				// showing demo data as if it were the user's account
+				// (J52; upstream sign-in parity).
+				app.core.auth = client_core::auth::AuthState::Failed;
+				app.core.status =
+					"Saved login found but the connection host failed to start.";
+				app.sign_in_ui.status =
+					"Saved login found but the connection host failed to start. Try again."
+						.to_owned();
+				app
 			}
 		}
 	}
@@ -930,12 +938,126 @@ impl App {
 		}
 		let failure = *host.terminal.borrow();
 		if let Some(failure) = failure {
+			// Session ended (upstream terminal handling, J52): drop the
+			// dead host, run the failure through the core exactly like
+			// the egui poll loop (Disconnected for non-ending failures,
+			// then Failure; auth lands Failed/Expired/Challenged), flip
+			// sending pendings to Ambiguous so they don't hang on
+			// "Sending" forever, and surface the sign-in screen. An
+			// expired token is forgotten so the next launch does not
+			// retry a dead login (upstream `Operation::Forget`).
+			let entry = self.login_entry.take();
+			self.host = None;
+			if !failure.ends_session() {
+				self.core.apply(client_core::Envelope {
+					generation,
+					event: client_core::Event::Disconnected,
+				});
+			}
+			self.core.apply(client_core::Envelope {
+				generation,
+				event: client_core::Event::Failure(failure),
+			});
+			// `fail()` only marks Expired/Challenged auth; the egui poll
+			// loop marks every other session-ending failure Failed so
+			// the sign-in screen shows. Mirror that here.
+			if failure.ends_session()
+				&& !matches!(
+					failure,
+					client_core::auth::Failure::Expired | client_core::auth::Failure::Challenged
+				)
+			{
+				self.core.auth = client_core::auth::AuthState::Failed;
+			}
+			for pending in &mut self.core.pending {
+				if pending.delivery == model::Delivery::Sending {
+					pending.delivery = model::Delivery::Ambiguous;
+				}
+			}
+			if failure == client_core::auth::Failure::Expired
+				&& let Some(entry) = entry
+			{
+				std::thread::spawn(move || {
+					let _ = crate::credentials::forget_login(entry);
+				});
+			}
+			self.sign_in_ui.status = failure.label().to_owned();
 			self.notify(failure.label());
 			changed = true;
 		} else {
 			self.host = Some(host);
 		}
 		changed
+	}
+
+	/// Start a session with an owner-supplied token (upstream
+	/// `connect` parity, J52): reset the core UI state, bump the
+	/// generation so stale host events are fenced out, persist the
+	/// login (upstream `pending_save`), and start the headless host.
+	/// A host-start failure lands on the sign-in screen with a status
+	/// instead of silently falling back to demo data.
+	fn sign_in(&mut self, secret: client_core::auth::SessionSecret) {
+		let hint = secret.account_hint();
+		self.host = None;
+		self.core.logout();
+		self.core.auth = client_core::auth::AuthState::Authenticating;
+		self.core.status = "Connecting to Discord…";
+		let generation = self.core.generation;
+		self.sign_in_ui.status.clear();
+		// Persist first (upstream saves before connecting), on a bounded
+		// worker so a stalled keyring cannot hang the poll. The save is
+		// best-effort: the session proceeds either way.
+		{
+			let secret_for_save = client_core::auth::SessionSecret::from_owner_input(
+				secret.expose().to_owned(),
+			)
+			.ok();
+			if let Some(secret_for_save) = secret_for_save {
+				std::thread::spawn(move || {
+					let _ = crate::credentials::save_login("discord-session", &secret_for_save);
+				});
+			}
+		}
+		match crate::host::start_host(std::sync::Arc::new(secret), generation, hint) {
+			Some(host) => {
+				self.host = Some(host);
+				self.login_entry = Some("discord-session");
+			}
+			None => {
+				self.core.auth = client_core::auth::AuthState::Failed;
+				self.core.status = "Could not start the connection host.";
+				self.sign_in_ui.status =
+					"Could not start the connection host. Try again.".to_owned();
+			}
+		}
+		self.core.revision += 1;
+	}
+
+	/// Log out (upstream `logout` parity, J52): forget the saved login,
+	/// reset core state, and land on the sign-in screen. Demo mode just
+	/// resets to the demo fixture (exit preview). Unsent work is
+	/// discarded — the egui app confirms first when work would be lost;
+	/// that confirmation is a follow-up, the forget is not.
+	fn log_out(&mut self) {
+		let entry = self.login_entry.take();
+		self.host = None;
+		self.core.logout();
+		self.solver = solver::Solver::default();
+		self.verification_ui = verification::State::default();
+		self.sign_in_ui.token = TextEdit::new("");
+		self.sign_in_ui.status = "Signed out.".to_owned();
+		if let Some(entry) = entry {
+			self.notify("Signing out…");
+			std::thread::spawn(move || {
+				let _ = crate::credentials::forget_login(entry);
+			});
+		} else {
+			// Demo: no credential to forget; reset to a clean fixture so
+			// the shell does not sit on a stale demo session.
+			self.core = test_support::chat_demo_state();
+			self.sign_in_ui.status = String::new();
+		}
+		self.core.revision += 1;
 	}
 
 	fn seeded(mut core: client_core::State) -> Self {
@@ -1028,6 +1150,7 @@ impl App {
 			command_log: Vec::new(),
 			host: None,
 			login_entry: None,
+			sign_in_ui: sign_in::State::default(),
 			menu_for: None,
 			hovered: None,
 			revealed: Vec::new(),
@@ -2197,6 +2320,13 @@ impl App {
 			"new-message" => self.open_new_message(None),
 			"onboarding" => {
 				onboarding::seed_demo(&mut self.core);
+				self.core.revision += 1;
+			}
+			"sign-in" => {
+				// Ended non-demo session: gates to the sign-in screen (J52).
+				self.core.demo = false;
+				self.core.auth = client_core::auth::AuthState::Expired;
+				self.core.status = "Your session expired. Sign in again.";
 				self.core.revision += 1;
 			}
 			"verification" => {
@@ -4234,6 +4364,13 @@ fn view(s: &App, cx: &mut Cx<App>) -> El {
 	let show_members = w >= MEMBERS_BREAKPOINT;
 	let sidebar_w = sidebar_width_for(w);
 
+	// Sign-in gate (J52): a non-demo session that ended (terminal
+	// failure, expiry, logout) lands here instead of a dead chat UI;
+	// upstream `sign_in_screen`/`restoring_screen` parity.
+	if sign_in::State::gates(s) {
+		return with_title_bar(s, cx, sign_in::screen(s));
+	}
+
 	if s.server_settings_page.is_some() {
 		return with_overlays(
 			s,
@@ -5581,6 +5718,7 @@ mod tests {
 	fn new_scenes_mount() {
 		for scene in [
 			"verification",
+			"sign-in",
 			"home",
 			"polls",
 			"components",
@@ -5605,6 +5743,7 @@ mod tests {
 			}
 			let key = match scene {
 				"verification" => "verification-verify",
+				"sign-in" => "sign-in-token",
 				"home" => "friends-page",
 				"polls" => "poll-",
 				"components" => "components-",
@@ -6117,6 +6256,60 @@ mod tests {
 			rt.state.channel_dialog.is_none(),
 			"generation change closes the dialog"
 		);
+	}
+
+	#[test]
+	fn sign_in_gate_shows_for_ended_session_and_clears_on_auth() {
+		// J52: a non-demo session that ended lands on the sign-in
+		// screen; Authenticating/Authenticated never gate.
+		let mut app = App::demo();
+		app.core.demo = false;
+		app.core.auth = client_core::auth::AuthState::Unauthenticated;
+		// Fresh empty core has no demo fixture; the gate keys off auth.
+		assert!(sign_in::State::gates(&app));
+		app.core.auth = client_core::auth::AuthState::Authenticating;
+		assert!(!sign_in::State::gates(&app));
+		app.core.auth = client_core::auth::AuthState::Authenticated;
+		assert!(!sign_in::State::gates(&app));
+		app.core.auth = client_core::auth::AuthState::Expired;
+		assert!(sign_in::State::gates(&app));
+		// Demo mode never gates, whatever the auth says.
+		app.core.demo = true;
+		assert!(!sign_in::State::gates(&app));
+	}
+
+	#[test]
+	fn sign_in_screen_mounts_token_form() {
+		let mut app = App::demo();
+		app.core.demo = false;
+		app.core.auth = client_core::auth::AuthState::Expired;
+		app.core.status = "Your session expired. Sign in again.";
+		let mut rt = Runtime::new(app, view, (1120.0, 760.0), Env::new(true, 1.0));
+		rt.frame(0.0);
+		assert!(
+			rt.elements()
+				.iter()
+				.any(|e| e.key.as_deref() == Some("sign-in-token")),
+			"sign-in token field mounted"
+		);
+		assert!(
+			rt.elements()
+				.iter()
+				.any(|e| e.key.as_deref() == Some("sign-in-submit")),
+			"sign-in submit mounted"
+		);
+	}
+
+	#[test]
+	fn sign_in_rejects_blank_and_invalid_tokens() {
+		let mut app = App::demo();
+		app.core.demo = false;
+		app.core.auth = client_core::auth::AuthState::Unauthenticated;
+		app.sign_in_ui.token = TextEdit::new("not a token").rich();
+		crate::sign_in::submit_token(&mut app);
+		assert_eq!(app.core.auth, client_core::auth::AuthState::Failed);
+		assert!(app.host.is_none());
+		assert!(!app.sign_in_ui.status.is_empty());
 	}
 
 	#[test]

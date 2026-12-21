@@ -14,8 +14,10 @@
 //! the entry it was restored from (`save_login`, upstream parity):
 //! fence the plaintext fallback with the stale marker, delete any
 //! plain file, save to the keyring, and fall back to a plaintext file
-//! only on a confirmed `NoStore`. No other writes happen here; load
-//! errors collapse to `None` at the caller (any failure = demo mode).
+//! only on a confirmed `NoStore`. `forget_login` (J52) removes a
+//! saved login the same careful way (fence first, keyring delete,
+//! fence retired only on confirmed deletion). Load errors collapse
+//! to `None` at the caller (any failure = demo mode).
 
 use client_core::auth::SessionSecret;
 use std::path::{Path, PathBuf};
@@ -304,6 +306,65 @@ fn activate_kwallet() {
 			return;
 		}
 		std::thread::sleep(Duration::from_millis(100));
+	}
+}
+
+/// Keyring entry body for forget (upstream `entry` parity): `NoStore`
+/// when no store is registered, else the live entry.
+#[cfg(target_os = "linux")]
+fn keyring_entry(name: &str) -> Result<keyring_core::Entry, CredentialError> {
+	ensure_store_inner()?;
+	keyring_core::Entry::new(SERVICE, name).map_err(|error| match error {
+		keyring_core::Error::NoDefaultStore => CredentialError::NoStore,
+		_ => CredentialError::Unavailable,
+	})
+}
+
+/// Keyring delete (upstream `forget_entry` parity): a missing entry is
+/// success; `NoStore` passes through so the caller can retire fences.
+#[cfg(target_os = "linux")]
+fn keyring_forget(name: &str) -> Result<(), CredentialError> {
+	match keyring_entry(name)?.delete_credential() {
+		Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+		Err(_) => Err(CredentialError::Unavailable),
+	}
+}
+
+#[cfg(not(target_os = "linux"))]
+fn keyring_forget(_name: &str) -> Result<(), CredentialError> {
+	Err(CredentialError::Unavailable)
+}
+
+/// Forget a saved login (upstream `forget_login` parity, J52): fence
+/// the entry with the stale marker first (so an unavailable keyring
+/// cannot resurrect it on the next load), delete the plaintext file
+/// and the keyring entry, then retire the fence only once deletion is
+/// confirmed. `Err(NoStore)` from the keyring with a flavored
+/// (roster-slot) name still retires the fence; the launch entries
+/// keep theirs until a store exists to confirm.
+pub fn forget_login(name: &str) -> Result<(), CredentialError> {
+	let directory = plaintext_dir(name);
+	// Fence even a late default-backend save before attempting native
+	// deletion.
+	let local = match directory.as_ref() {
+		Some(directory) => mark_stale(directory, name).and_then(|()| {
+			plaintext_forget(directory, name)
+		}),
+		None => Ok(()),
+	};
+	let stored = keyring_forget(name);
+	local?;
+	// Forgotten roster slots can release their fence when no OS store
+	// exists; the launch entry's marker stays until confirmed deletion.
+	let launch = matches!(name, "discord-session" | "discord-session.development");
+	if (stored.is_ok() || (stored == Err(CredentialError::NoStore) && !launch))
+		&& let Some(directory) = directory
+	{
+		plain_current(&directory, name)?;
+	}
+	match stored {
+		Err(CredentialError::NoStore) => Ok(()),
+		stored => stored,
 	}
 }
 

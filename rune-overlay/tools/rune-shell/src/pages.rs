@@ -421,6 +421,7 @@ pub fn settings_page(s: &App) -> El {
 			.h(32.0)
 			.px(10.0)
 			.center_y()
+			.on_press(|a: &mut crate::App| a.log_out())
 			.child(
 				body_text(t(if s.core.demo {
 					"exit-preview"
@@ -669,6 +670,7 @@ fn account_page(s: &App) -> El {
 					.px(16.0)
 					.py(8.0)
 					.center()
+					.on_press(|a: &mut crate::App| a.log_out())
 					.child(
 						body_text(t(if s.core.demo {
 							"exit-preview"

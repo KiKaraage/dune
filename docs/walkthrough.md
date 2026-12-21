@@ -13,7 +13,7 @@ Download the artifact from the latest successful `rune-nightly` run and open `wa
 
 ## Scene list
 
-The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, the channel settings/Edit Channel dialog, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, the verification challenge modal, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
+The capture list is `tools/walkthrough-scenes.txt`. It currently covers the shell surfaces landed so far: chat/channels, the channel settings/Edit Channel dialog, user settings, the server menu and its notification/privacy/leave/invite dialogs, the create-thread modal, onboarding, the sign-in screen (J52), the verification challenge modal, message menu/spoiler, voice/call, forum, search, friends, threads, home/DMs, polls, components, stickers, forwarding, profile, join-server, the picker, inline edit, the custom title bar, and the Settings > General / Profile pages.
 
 | Scene | What to look for |
 | --- | --- |
