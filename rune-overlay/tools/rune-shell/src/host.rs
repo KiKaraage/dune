@@ -598,6 +598,7 @@ impl Host {
 							let emit_ch = emit_u.clone();
 							let order_c = order.clone();
 							let resume_order = order_u.clone();
+							let order_r = order.clone();
 							let show = move |event: Event| -> bool {
 								let shown = emit_ch(event).is_ok();
 								if shown && let Ok(mut guard) = order_c.lock() {
@@ -605,7 +606,12 @@ impl Host {
 								}
 								shown
 							};
+							// `Fn`, not `FnOnce` (DiscordApi requires it):
+							// clone the Arcs into each call's future instead
+							// of moving them out of the closure environment.
 							let resume = move || -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
+								let resume_order = resume_order.clone();
+								let order = order_r.clone();
 								Box::pin(async move {
 									let turn = resume_order.begin(None).await;
 									if let Ok(mut guard) = order.lock() {
