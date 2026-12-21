@@ -15,7 +15,7 @@ publish = false
 # (not a vendored source tree). Bump only when a milestone/big feature lands,
 # i.e. roughly every day or two, and keep every Rune line on the same rev.
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling", "cpu-boot"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling", "cpu-boot", "native-file-dialog"] }
 # Vector glyph catalog for shell chrome icons (mic/search/plus/etc.);
 # Hanken Grotesk has no emoji coverage, so emoji text placeholders tofu.
 rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", default-features = false }

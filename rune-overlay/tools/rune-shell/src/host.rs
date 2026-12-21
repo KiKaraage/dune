@@ -1,8 +1,9 @@
 //! Headless host: executes `client_core::Command`s against Discord and
 //! feeds `Envelope`s back to the UI thread (egui `connection.rs` parity,
-//! minus the egui wakeup). Gateway, write-order, per-kind read routing
-//! and presence sync mirror upstream `apps/desktop/src/connection.rs`;
-//! uploads, voice media and game/spotify/activity loops are follow-ups.
+//! minus the egui wakeup). Gateway, write-order, per-kind read routing,
+//! presence sync and the attachment upload lane mirror upstream
+//! `apps/desktop/src/connection.rs`; voice media and
+//! game/spotify/activity loops are follow-ups.
 //!
 //! A 2-worker tokio runtime runs on a background thread. Commands arrive
 //! over mpsc (16 slots, like upstream); events leave over a byte-budgeted
@@ -266,8 +267,23 @@ fn spawn_read(
 	AbortTask(task)
 }
 
+/// One staged attachment batch for the upload lane (upstream
+/// `uploads::UploadRequest` parity, J55): the validated `Send` command,
+/// its inspected sources, and the progress/cancel watches the UI
+/// renders. Paths live only inside `Source`; nothing here is logged.
+pub struct UploadRequest {
+	pub command: Command,
+	pub source: Vec<discord_api::upload::Source>,
+	pub progress: tokio::sync::watch::Sender<discord_api::upload::Status>,
+	pub cancel: tokio::sync::watch::Sender<bool>,
+}
+
 pub struct Host {
 	pub commands: mpsc::Sender<Command>,
+	/// Attachment upload lane (J55): capacity 1, one upload at a time
+	/// (upstream `connection.rs` parity). The UI's `try_send` failure
+	/// hands the request back for `return_unsent`.
+	pub uploads: mpsc::Sender<UploadRequest>,
 	/// Presence edits from the UI (upstream `own_presence` watch sender
 	/// next to `presence_edits`): local snapshot first, then the edit
 	/// for the account-settings write.
@@ -303,6 +319,7 @@ impl Host {
 	) -> Self {
 		let runtime = runtime.clone();
 		let (commands, mut receive) = mpsc::channel(COMMAND_SLOTS);
+		let (uploads, mut upload_receive) = mpsc::channel::<UploadRequest>(1);
 		let (presence_edits, presence_edit_events) = watch::channel(None);
 		let (account_presence_send, account_presence) = watch::channel(None::<model::OwnPresence>);
 		let (presence_note_send, presence_error) = watch::channel(None::<&'static str>);
@@ -524,6 +541,121 @@ impl Host {
 					}
 				}));
 
+				// Attachment upload lane (J55, upstream `upload_receive`
+				// parity): one upload at a time behind the write fence.
+				// A challenged send shows the verification panel and
+				// waits here holding its staged files; `show` releases
+				// the fence so other writes proceed meanwhile, and
+				// `resume` re-acquires it before the replay.
+				let mut upload: Option<AbortTask> = None;
+				let upload_lane = {
+					let api_u = api.clone();
+					let emit_u = emit.clone();
+					let finished_u = finished.clone();
+					let order_u = write_order.clone();
+					async move {
+						while let Some(request) = upload_receive.recv().await {
+							if upload.as_ref().is_some_and(|job| !job.0.is_finished()) {
+								match request.command {
+									Command::Send { nonce, .. } => {
+										let _ = emit_u(Event::SendResult {
+											nonce,
+											result: Err(Failure::ProtocolAt(
+												"Upload unavailable; reselect the file to retry",
+											)),
+										});
+									}
+									Command::Interaction(ref interaction) => {
+										let _ = emit_u(Event::Interaction(
+											client_core::interactions::Event::Submitted {
+												nonce: interaction.nonce.clone(),
+												result: Err(Failure::ProtocolAt(
+													"Upload unavailable; reselect the file to retry",
+												)),
+											},
+										));
+									}
+									Command::CreatePost { parent, request: req, .. } => {
+										let _ = emit_u(Event::PostCreated {
+											parent,
+											request: req,
+											result: Err(Failure::ProtocolAt(
+												"Upload unavailable; reselect the file to retry",
+											)),
+										});
+									}
+									_ => {}
+								}
+								request.progress.send_replace(
+									discord_api::upload::Status::Failed(
+										"Upload unavailable; reselect the file to retry",
+									),
+								);
+								continue;
+							}
+							write_order.invalidate_typing();
+							let order = Mutex::new(order_u.begin(None).await);
+							let emit_ch = emit_u.clone();
+							let order_c = order.clone();
+							let resume_order = order_u.clone();
+							let show = move |event: Event| -> bool {
+								let shown = emit_ch(event).is_ok();
+								if shown && let Ok(mut guard) = order_c.lock() {
+									guard.take();
+								}
+								shown
+							};
+							let resume = move || -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
+								Box::pin(async move {
+									let turn = resume_order.begin(None).await;
+									if let Ok(mut guard) = order.lock() {
+										*guard = turn;
+									}
+								})
+							};
+							let api_t = api_u.clone();
+							let emit_t = emit_u.clone();
+							let finished_t = finished_u.clone();
+							upload = Some(AbortTask(tokio::spawn(async move {
+								let challenged = discord_api::upload::Challenged {
+									show: &show,
+									resume: &resume,
+								};
+								let event = api_t
+									.upload_messages(
+										request.command,
+										request.source,
+										request.progress,
+										request.cancel.subscribe(),
+										Some(challenged),
+									)
+									.await;
+								let failure = match &event {
+									Event::Interaction(client_core::interactions::Event::Submitted {
+										result: Err(f),
+										..
+									})
+									| Event::SendResult { result: Err(f), .. }
+										if f.ends_session() =>
+									{
+										Some(*f)
+									}
+									_ => None,
+								};
+								let error = emit_t(event).err().or(failure);
+								if let Some(error) = error {
+									api_t.stop_with(error);
+									publish_terminal(
+										&finished_t,
+										api_t.stop_reason().unwrap_or(error),
+									);
+								}
+							})));
+						}
+					}
+				};
+				let mut upload_lane = AbortTask(tokio::spawn(upload_lane));
+
 				let mut history: Option<AbortTask> = None;
 				let mut prefetches: Vec<AbortTask> = Vec::new();
 				let mut profile: Option<AbortTask> = None;
@@ -546,15 +678,16 @@ impl Host {
 						failure = api.terminal_failure() => { return Err(failure); }
 						_ = &mut gateway_task.0 => { break; }
 						_ = &mut writes.0 => { break; }
+						_ = &mut upload_lane.0 => { break; }
 						command = receive.recv() => {
 							let Some(command) = command else { break; };
 							// A solved attachment challenge belongs to the
-							// upload holding the staged files; the text
+							// upload lane holding the staged files; the text
 							// writer would post the caption without them
-							// (upstream connection.rs parity, J50). No
-							// upload lane exists in the shell yet, so
+							// (upstream connection.rs parity, J50/J55).
 							// `resume_upload` answers with its expired
-							// failure event instead of posting text-only.
+							// failure event when nobody waits, never a
+							// text-only post.
 							if let Command::VerifiedUpload { channel, nonce, captcha } = command {
 								if let Some(event) = api.resume_upload(channel, nonce, captcha) {
 									emit(event)?;
@@ -768,6 +901,7 @@ impl Host {
 
 		Self {
 			commands,
+			uploads,
 			own_presence: presence_send,
 			presence_edits,
 			account_presence,

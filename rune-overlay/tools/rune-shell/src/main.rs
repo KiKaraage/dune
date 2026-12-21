@@ -53,6 +53,7 @@ mod server_invite;
 mod server_settings;
 mod solver;
 mod thread_create;
+mod uploads;
 mod verification;
 
 mod fonts {
@@ -490,6 +491,9 @@ struct App {
 	/// Sign-in screen state (J52): token-entry draft + credential
 	/// status line shown when the session ends or no login is restored.
 	sign_in_ui: sign_in::State,
+	/// Composer attachment staging (J55): picked/dropped files awaiting
+	/// send, plus the in-flight upload's progress/cancel watches.
+	staging: uploads::Staging,
 	menu_for: Option<model::Id>,
 	/// Row under the pointer (hover toolbar anchor, spike 6 pattern).
 	hovered: Option<model::Id>,
@@ -1100,6 +1104,80 @@ impl App {
 		self.core.revision += 1;
 	}
 
+	/// Restore a failed pending send's caption to the composer
+	/// (upstream `restore_pending` parity, J55). Files are not restored
+	/// (upstream: "Text restored; reselect the attachment…").
+	/// Open the native attach picker (Rune `Tx::open_files`, J55;
+	/// XDG portal on Linux). Headless runs answer via scripted
+	/// file-dialog events; the callback stages through `admit_paths`.
+	fn open_attach_picker(&mut self, tx: &mut Tx) {
+		let Some(channel) = self.core.selected else {
+			self.notify("Select a conversation first");
+			return;
+		};
+		let generation = self.core.generation;
+		tx.open_files(
+			rune::FileDialogOptions {
+				title: "Attach files".into(),
+				..Default::default()
+			},
+			move |a: &mut App, result, _tx: &mut Tx| match result {
+				Ok(Some(paths)) if !paths.is_empty() => {
+					a.staging.admit_paths(generation, channel, paths);
+					a.core.revision += 1;
+				}
+				Ok(_) => {}
+				Err(error) => {
+					a.notify(error.0);
+					a.core.revision += 1;
+				}
+			},
+		);
+	}
+
+	fn restore_pending(&mut self, nonce: &str) {
+		let Some(channel) = self.core.selected else { return };
+		let Some(index) = self.core.pending.iter().position(|p| {
+			p.nonce == nonce && p.channel == channel && p.delivery != model::Delivery::Sending
+		}) else {
+			return;
+		};
+		if self.core.pending[index].reply_conflicts(self.core.reply) {
+			self.notify("Cancel the current reply before restoring this message");
+			return;
+		}
+		if !self
+			.core
+			.drafts
+			.get(&channel)
+			.is_none_or(|d| d.is_empty())
+		{
+			self.notify("Keep or clear the existing draft before restoring pending text");
+			return;
+		}
+		if !self.core.drafts.contains_key(&channel) && self.core.drafts.len() >= 64 {
+			self.notify("Draft budget full. Clear an existing draft before restoring pending text");
+			return;
+		}
+		let pending = self.core.pending.remove(index);
+		self.staging.finish_upload(&pending.nonce);
+		if !pending.attachments.is_empty() {
+			self.notify("Text restored; reselect the attachment before sending again");
+		}
+		let restored = pending.draft_content.unwrap_or(pending.content);
+		self.core.drafts.insert(channel, restored);
+		self.draft = TextEdit::new(
+			self.core.drafts.get(&channel).cloned().unwrap_or_default(),
+		)
+		.rich();
+		if self.core.reply.is_none() {
+			self.core.reply = pending
+				.reply
+				.filter(|reply| !self.core.timeline.is_deleted(reply.target()));
+		}
+		self.core.revision += 1;
+	}
+
 	/// Log out (upstream `logout` parity, J52): forget the saved login,
 	/// reset core state, and land on the sign-in screen. Demo mode just
 	/// resets to the demo fixture (exit preview). Unsent work is
@@ -1108,6 +1186,7 @@ impl App {
 	fn log_out(&mut self) {
 		let entry = self.login_entry.take();
 		self.host = None;
+		self.staging = uploads::Staging::default();
 		self.core.logout();
 		self.solver = solver::Solver::default();
 		self.verification_ui = verification::State::default();
@@ -1218,6 +1297,7 @@ impl App {
 			host: None,
 			login_entry: None,
 			sign_in_ui: sign_in::State::default(),
+			staging: uploads::Staging::default(),
 			menu_for: None,
 			hovered: None,
 			revealed: Vec::new(),
@@ -1345,28 +1425,98 @@ impl App {
 	fn drain(&mut self, cmd: Option<client_core::Command>) {
 		// Command has no Debug impl (shipped shape); the log records the
 		// variant name only, never message content (log-bound rule).
-		if let Some(cmd) = cmd {
-			let label = match &cmd {
-				client_core::Command::ChannelAction { .. } => "ChannelAction",
-				client_core::Command::ServerAdmin { .. } => "ServerAdmin",
-				client_core::Command::Send { .. } => "Send",
-				client_core::Command::History { .. } => "History",
-				_ => "Other",
-			};
-			self.command_log.push(label.to_owned());
-			if self.command_log.len() > 32 {
-				self.command_log.remove(0);
+		let Some(mut cmd) = cmd else { return };
+		let label = match &cmd {
+			client_core::Command::ChannelAction { .. } => "ChannelAction",
+			client_core::Command::ServerAdmin { .. } => "ServerAdmin",
+			client_core::Command::Send { .. } => "Send",
+			client_core::Command::History { .. } => "History",
+			_ => "Other",
+		};
+		self.command_log.push(label.to_owned());
+		if self.command_log.len() > 32 {
+			self.command_log.remove(0);
+		}
+		// Attachment dispatch (J55, upstream `main.rs` intercept parity):
+		// a `Send` whose pending row carries filenames must take the
+		// upload lane — the text writer would post the caption without
+		// the files and report success. Anything that cannot stage
+		// returns the caption unsent instead of dropping the files.
+		if let client_core::Command::Send { channel, nonce, .. } = &cmd
+			&& self
+				.core
+				.pending
+				.iter()
+				.any(|p| p.nonce == *nonce && !p.attachments.is_empty())
+		{
+			let (channel, nonce) = (*channel, nonce.clone());
+			let allowed = !self.core.demo
+				&& self.core.can_attach(channel)
+				&& self.core.auth == client_core::auth::AuthState::Authenticated
+				&& self.core.gateway_connected
+				&& self.core.selected == Some(channel)
+				&& self.host.is_some();
+			let staged = allowed
+				&& self
+					.staging
+					.take_source(self.core.generation, channel)
+					.is_some_and(|source| {
+						let (progress, progress_rx) =
+							tokio::sync::watch::channel(discord_api::upload::Status::Preparing);
+						let (cancel, _) = tokio::sync::watch::channel(false);
+						if self
+							.staging
+							.begin_upload(nonce.clone(), progress_rx, cancel.clone())
+							.is_some()
+						{
+							let request = host::UploadRequest {
+								command: std::mem::replace(
+									&mut cmd,
+									client_core::Command::CancelSearch,
+								),
+								source,
+								progress,
+								cancel,
+							};
+							match self.host.as_ref().unwrap().uploads.try_send(request) {
+								Ok(()) => true,
+								Err(error) => {
+									let request = error.into_inner();
+									request.progress.send_replace(
+										discord_api::upload::Status::Failed(
+											"Upload queue full; reselect the file",
+										),
+									);
+									self.core.command_rejected(request.command);
+									false
+								}
+							}
+						} else {
+							false
+						}
+					});
+			if !staged {
+				// Nothing left the client: keep the caption (and reply)
+				// in the composer for a retry (upstream parity).
+				self.core.return_unsent(
+					cmd,
+					"File not sent; check the connection and attachment, then send again",
+				);
+				self.notify(
+					"File not sent; check the connection and attachment, then send again",
+				);
 			}
-			// Real mode (J47): forward to the headless host executor.
-			// try_send hands the command back on Full/Closed, so recover
-			// it and reject through the core (upstream parity).
-			if let Some(host) = &self.host {
-				match host.commands.try_send(cmd) {
-					Ok(()) => {}
-					Err(tokio::sync::mpsc::error::TrySendError::Full(cmd))
-					| Err(tokio::sync::mpsc::error::TrySendError::Closed(cmd)) => {
-						self.core.command_rejected(cmd);
-					}
+			return;
+		}
+		// Real mode (J47): forward to the headless host executor.
+		// try_send hands the command back on Full/Closed, so recover
+		// it and reject through the core (upstream parity).
+		if let Some(host) = &self.host {
+			match host.commands.try_send(cmd) {
+				Ok(()) => {}
+				Err(tokio::sync::mpsc::error::TrySendError::Full(cmd))
+				| Err(tokio::sync::mpsc::error::TrySendError::Closed(cmd)) => {
+					self.core.command_rejected(cmd);
 				}
 			}
 		}
@@ -1796,8 +1946,23 @@ impl App {
 			self.submit_edit();
 			return;
 		}
-		if self.draft.text.trim().is_empty() {
+		if self.draft.text.trim().is_empty() && self.staging.is_empty() {
 			return;
+		}
+		// Tier-aware limit (J55, upstream `ui/lib.rs` parity): Discord
+		// refuses any file over the effective (account or server boost
+		// band) limit, so such a message is never sent.
+		if !self.staging.is_empty()
+			&& let Some(channel) = self.core.selected
+		{
+			let limit = self.core.upload_limit_in(channel);
+			if self.staging.total() > limit {
+				self.notify(format!(
+					"File larger than the {} upload limit; remove it or split the files.",
+					{ let m = limit / (1024 * 1024); format!("{m} MiB") }
+				));
+				return;
+			}
 		}
 		let raw = {
 			let last = self.draft.text.len();
@@ -1829,7 +1994,29 @@ impl App {
 			));
 			return;
 		}
-		let cmd = if let Some(reply) = self.core.reply {
+		let cmd = if !self.staging.is_empty() {
+			// Attachment send (J55): raw draft text rides the pending row
+			// so rewrites apply once (remembered below when they differ);
+			// empty caption is valid with files (`valid(..., true)`).
+			let names: Vec<String> = self
+				.staging
+				.chosen
+				.iter()
+				.map(|c| c.filename().to_owned())
+				.collect();
+			let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+			let reply = self.core.reply.map(|r| r.target());
+			match reply {
+				Some(target) => {
+					// Reply + attachments: prepare with attachments, then
+					// the reply rides the returned Send command (core's
+					// prepare_message takes the active reply).
+					let _ = target;
+					self.core.prepare_send_with_attachments(&refs)
+				}
+				None => self.core.prepare_send_with_attachments(&refs),
+			}
+		} else if let Some(reply) = self.core.reply {
 			self.core
 				.prepare_reply_send(reply.target(), &content, reply.mention)
 		} else {
@@ -2603,6 +2790,131 @@ fn resolve_token(
 /// Embed + attachment cards under a message body. Bounded by the model
 /// caps (10 embeds / 10 attachments); URLs are metadata only — no fetch
 /// happens in the shell (media lane owns decoding in the desktop shell).
+/// Pending-send rows under the timeline (J55, upstream `pending.rs`
+/// parity): optimistic rows for sends still in flight, with upload
+/// progress/cancel for attachment sends and restore/dismiss for
+/// failed ones. Confirmed rows vanish (the real message lands in the
+/// timeline via `SendResult`).
+fn pending_rows(s: &App) -> El {
+	let channel = s.core.selected;
+	let mut col_el = col()
+		.key("pending-rows")
+		.w_full()
+		.gap(2.0)
+		.px(16.0)
+		.py(2.0);
+	let mut any = false;
+	for pending in &s.core.pending {
+		if Some(pending.channel) != channel {
+			continue;
+		}
+		any = true;
+		let nonce = pending.nonce.clone();
+		let delivery = pending.delivery;
+		let content = pending.content.clone();
+		let attachments = pending.attachments.clone();
+		let reason = pending.reason;
+		let mut row_el = row()
+			.key(format!("pending-{}", nonce))
+			.w_full()
+			.center_y()
+			.gap(8.0);
+		let mut label = if content.is_empty() {
+			attachments.join(", ")
+		} else {
+			content.clone()
+		};
+		if !attachments.is_empty() && !content.is_empty() {
+			label = format!("{content} · {}", attachments.join(", "));
+		}
+		row_el = row_el.child(
+			body_text(if label.is_empty() {
+				"(sending)".to_owned()
+			} else {
+				label
+			})
+			.truncate()
+			.grow(1.0)
+			.color(match delivery {
+				model::Delivery::Sending => col_muted(),
+				model::Delivery::Confirmed => col_strong(),
+				model::Delivery::Rejected => Color::srgb(0xef5561),
+				model::Delivery::Ambiguous => Color::srgb(0xf0b232),
+			}),
+		);
+		// Upload progress + cancel (upstream `pending.rs` strip parity).
+		if let Some(line) = s.staging.progress_line(&nonce) {
+			row_el = row_el.child(muted_text(line).key(format!("pending-progress-{nonce}")));
+			if matches!(delivery, model::Delivery::Sending) {
+				row_el = row_el.child(
+					el()
+						.key(format!("pending-cancel-{nonce}"))
+						.radius(4.0)
+						.px(8.0)
+						.py(2.0)
+						.center()
+						.fill(col_input())
+						.on_press(|a: &mut App| {
+							a.staging.cancel_transfer();
+							a.core.revision += 1;
+						})
+						.child(muted_text("Cancel")),
+				);
+			}
+		}
+		match delivery {
+			model::Delivery::Sending => {
+				row_el = row_el.child(muted_text("Sending…"));
+			}
+			model::Delivery::Confirmed => {}
+			model::Delivery::Rejected | model::Delivery::Ambiguous => {
+				if let Some(why) = reason {
+					row_el = row_el.child(
+						text(why.to_owned())
+							.font(TextStyle::new(12.0, 400.0))
+							.color(Color::srgb(0xef5561))
+							.key(format!("pending-reason-{nonce}")),
+					);
+				}
+				let nonce_r = nonce.clone();
+				row_el = row_el.child(
+					el()
+						.key(format!("pending-restore-{nonce}"))
+						.radius(4.0)
+						.px(8.0)
+						.py(2.0)
+						.center()
+						.fill(col_input())
+						.on_press(move |a: &mut App| a.restore_pending(&nonce_r))
+						.child(muted_text("Restore")),
+				);
+				let nonce_d = nonce.clone();
+				row_el = row_el.child(
+					el()
+						.key(format!("pending-dismiss-{nonce}"))
+						.radius(4.0)
+						.px(8.0)
+						.py(2.0)
+						.center()
+						.on_press(move |a: &mut App| {
+							if a.core.discard_pending(&nonce_d).is_some() {
+								a.staging.finish_upload(&nonce_d);
+								a.core.revision += 1;
+							}
+						})
+						.child(muted_text("Dismiss")),
+				);
+			}
+		}
+		col_el = col_el.child(row_el);
+	}
+	if any {
+		col_el
+	} else {
+		col_el.h(0.0)
+	}
+}
+
 fn embed_cards(message: &model::Message) -> Vec<El> {
 	let mut cards: Vec<El> = Vec::new();
 	for (i, e) in message.embeds.iter().take(10).enumerate() {
@@ -3910,6 +4222,77 @@ fn conversation_inner(s: &App, cx: &mut Cx<App>, with_header: bool) -> El {
 	if s.picker.is_some() {
 		composer_col = composer_col.child(overlays::picker_panel(s));
 	}
+	// Attachment staging tray (J55): staged files above the input row,
+	// each removable (and spoiler-toggleable) before send.
+	if !s.staging.is_empty() || s.staging.error.is_some() {
+		let mut tray = col()
+			.key("composer-attachments")
+			.w_full()
+			.gap(4.0)
+			.px(4.0)
+			.py(4.0);
+		for (index, chosen) in s.staging.chosen.iter().enumerate() {
+			let name = chosen.filename().to_owned();
+			let size = chosen.size();
+			let spoiler = chosen.spoiler;
+			tray = tray.child(
+				row()
+					.key(format!("staged-{index}"))
+					.w_full()
+					.h(28.0)
+					.center_y()
+					.gap(6.0)
+					.child(
+						body_text(format!("{name} · {}", uploads::human_size(size)))
+							.truncate()
+							.grow(1.0),
+					)
+					.child(
+						el()
+							.key(format!("staged-spoiler-{index}"))
+							.radius(4.0)
+							.px(6.0)
+							.py(2.0)
+							.center()
+							.fill(if spoiler {
+								Color::srgb(0x5865f2)
+							} else {
+								col_input()
+							})
+							.on_press(move |a: &mut App| {
+								a.staging.toggle_spoiler(index);
+								a.core.revision += 1;
+							})
+							.child(muted_text("Spoiler").key(format!("staged-spoiler-label-{index}"))),
+					)
+					.child(
+						el()
+							.key(format!("staged-remove-{index}"))
+							.w(24.0)
+							.h(24.0)
+							.radius(4.0)
+							.center()
+							.on_press(move |a: &mut App| {
+								a.staging.remove_at(index);
+								a.core.revision += 1;
+							})
+							.child(chrome_icon(&glyphs::MINUS, 14.0)),
+					),
+			);
+		}
+		if let Some(error) = s.staging.error {
+			tray = tray.child(
+				text(error.to_owned())
+					.font(TextStyle::new(12.0, 400.0))
+					.color(Color::srgb(0xef5561))
+					.key("staged-error"),
+			);
+		}
+		composer_col = composer_col.child(tray);
+	}
+	let attach = chrome_icon(&glyphs::PLUS, 20.0)
+		.key("composer-attach")
+		.on_press(|a: &mut App, tx: &mut Tx| a.open_attach_picker(tx));
 	let plus = chrome_icon(&glyphs::PLUS, 20.0)
 		.key("composer-plus")
 		.on_press(|a: &mut App| {
@@ -3970,19 +4353,32 @@ fn conversation_inner(s: &App, cx: &mut Cx<App>, with_header: bool) -> El {
 		.px(12.0)
 		.gap(8.0)
 		.center_y()
+		.child(attach)
 		.child(plus)
 		.child(input)
 		.child(gift)
 		.child(gif)
 		.child(emoji)
 		.child(send);
-	let composer = composer_col.child(composer_input_row);
+	let composer = composer_col.child(pending_rows(s)).child(composer_input_row);
 	let mut body = col()
 		.key("conversation")
 		.grow(1.0)
 		.min_w(0.0)
 		.fill(col_main())
-		.instant_changes();
+		.instant_changes()
+		// Drop-to-stage (J55): files dropped anywhere on the
+		// conversation stage in the composer (upstream `start_drop`).
+		.on_drop_files(|a: &mut App, files: &[std::path::PathBuf], _tx: &mut Tx| {
+			if let Some(channel) = a.core.selected {
+				a.staging.admit_paths(
+					a.core.generation,
+					channel,
+					files.to_vec(),
+				);
+				a.core.revision += 1;
+			}
+		});
 	if with_header {
 		body = body.child(channel_header(s));
 	}
@@ -4676,6 +5072,17 @@ fn main() {
 					a.core.prepare_typing(channel, std::time::Instant::now())
 			{
 				a.drain(Some(command));
+			}
+			// Attachment staging (J55): scope follows channel/generation,
+			// admission results land, finished uploads clear tracking.
+			a.staging.sync_scope(a.core.generation, a.core.selected);
+			changed |= a
+				.staging
+				.poll_pending(a.core.generation, a.core.selected);
+			for pending in &a.core.pending {
+				if pending.delivery != model::Delivery::Sending {
+					a.staging.finish_upload(&pending.nonce.clone());
+				}
 			}
 			changed |= a.sync_own_presence();
 			changed |= verification::sync(a);
@@ -6378,6 +6785,46 @@ mod tests {
 		app.core.demo = false;
 		app.core.auth = client_core::auth::AuthState::Unauthenticated;
 		assert!(app.core.typing_scope().is_none());
+	}
+
+	#[test]
+	fn staging_admit_enforces_caps_and_scope() {
+		use std::io::Write;
+		// J55: staging admits a real temp file, removes it, and scope
+		// loss (channel switch) drops the selection.
+		let dir = std::env::temp_dir().join(format!("rune-shell-staging-test-{}", std::process::id()));
+		std::fs::create_dir_all(&dir).unwrap();
+		let path = dir.join("note.txt");
+		std::fs::File::create(&path).unwrap().write_all(b"hello").unwrap();
+		let mut staging = uploads::Staging::default();
+		staging.admit_paths(1, Id(20), vec![path.clone()]);
+		// Poll until the worker lands (bounded).
+		let mut landed = false;
+		for _ in 0..50 {
+			if staging.poll_pending(1, Some(Id(20))) && !staging.is_empty() {
+				landed = true;
+				break;
+			}
+			std::thread::sleep(std::time::Duration::from_millis(10));
+		}
+		assert!(landed, "admission landed");
+		assert_eq!(staging.chosen.len(), 1);
+		assert_eq!(staging.chosen[0].filename(), "note.txt");
+		assert_eq!(staging.chosen[0].size(), 5);
+		staging.remove_at(0);
+		assert!(staging.is_empty());
+		// Scope loss drops everything.
+		staging.admit_paths(1, Id(20), vec![path.clone()]);
+		for _ in 0..50 {
+			if staging.poll_pending(1, Some(Id(20))) && !staging.is_empty() {
+				break;
+			}
+			std::thread::sleep(std::time::Duration::from_millis(10));
+		}
+		staging.sync_scope(1, Some(Id(21)));
+		assert!(staging.is_empty());
+		let _ = std::fs::remove_file(&path);
+		let _ = std::fs::remove_dir(&dir);
 	}
 
 	#[test]

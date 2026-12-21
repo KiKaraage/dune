@@ -1591,3 +1591,24 @@ sat stale across reconnects. The reaction-read pump
 (`restart_with_rotated`: generation bump fences stale envelopes, host
 rebuilt, secret saved) instead of keeping the old secret in the live
 host while only persisting the new one.
+
+### J55 — 2026-12-21: attachment send — upload lane, staging, picker, drop, pending rows
+
+The shell could not send files at all: no staging, no picker, no drop
+target, no upload lane — and a `Send` carrying attachments would have
+silently posted the caption without the files. Now: the host grows an
+upstream-`connection.rs`-mirrored upload lane (capacity 1, one at a
+time, write-fence guard with `Challenged{show,resume}` releasing the
+fence while the user solves, per-destination busy failures);
+`Command::VerifiedUpload` resumes against the live lane. A new
+`uploads.rs` staging module inspects picked/dropped paths on a bounded
+worker under upstream's count/total caps, scoped to
+`(generation, channel)`. The composer gains an attach button (Rune
+native `Tx::open_files`, new `native-file-dialog` feature — reuses the
+in-graph dbus/portal deps, lock regen required), drop-to-stage on the
+conversation body, a staging tray (remove + spoiler toggle), the
+tier-aware `upload_limit_in` send gate, dispatch interception in
+`drain()` (`return_unsent` keeps caption+files on any staging failure),
+and pending rows with upload progress/cancel and restore/dismiss
+(upstream `pending.rs` parity). Forum-post and interaction uploads
+stay queued (the API hard-fails them safely today).

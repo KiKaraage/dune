@@ -60,3 +60,4 @@ tools/rune-shell/src/captcha_assets/captcha.html	-
 tools/rune-shell/src/captcha_assets/captcha.js	-
 tools/rune-shell/src/captcha_assets/captcha-linux-bridge.js	-
 tools/rune-shell/src/sign_in.rs	-
+tools/rune-shell/src/uploads.rs	-
