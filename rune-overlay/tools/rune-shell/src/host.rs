@@ -547,13 +547,14 @@ impl Host {
 				// waits here holding its staged files; `show` releases
 				// the fence so other writes proceed meanwhile, and
 				// `resume` re-acquires it before the replay.
-				let mut upload: Option<AbortTask> = None;
+				let upload_lane_order = write_order.clone();
 				let upload_lane = {
 					let api_u = api.clone();
 					let emit_u = emit.clone();
 					let finished_u = finished.clone();
 					let order_u = write_order.clone();
 					async move {
+						let mut upload: Option<AbortTask> = None;
 						while let Some(request) = upload_receive.recv().await {
 							if upload.as_ref().is_some_and(|job| !job.0.is_finished()) {
 								match request.command {
@@ -593,7 +594,10 @@ impl Host {
 								);
 								continue;
 							}
-							write_order.invalidate_typing();
+							upload_lane_order.invalidate_typing();
+							// The order slot and both closures are moved
+							// into the `'static` upload task; the task owns
+							// them for the whole `upload_messages` await.
 							let order = Arc::new(Mutex::new(order_u.begin(None).await));
 							let emit_ch = emit_u.clone();
 							let order_c = order.clone();
