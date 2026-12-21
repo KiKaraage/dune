@@ -15,10 +15,10 @@ publish = false
 # (not a vendored source tree). Bump only when a milestone/big feature lands,
 # i.e. roughly every day or two, and keep every Rune line on the same rev.
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling", "cpu-boot"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", default-features = false, features = ["accessibility", "dbus", "hunspell", "media", "png", "x11", "tooling", "cpu-boot"] }
 # Vector glyph catalog for shell chrome icons (mic/search/plus/etc.);
 # Hanken Grotesk has no emoji coverage, so emoji text placeholders tofu.
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", default-features = false }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", default-features = false }
 # Real state seam (option b, RFC journal J8): this standalone workspace
 # depends on the shipped crates in one graph. client-core is the single
 # UI-thread state owner; test-support seeds synthetic demo states through

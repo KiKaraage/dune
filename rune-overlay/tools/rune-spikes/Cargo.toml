@@ -37,9 +37,9 @@ path = "src/bin/login_coexistence.rs"
 # 974a6c17c2a99c0d04e817ebe3fb7d29394bd37b on dev; docs/rune-ui-rfc.md §3,
 # §11). Bump with the shell in the same commit, at milestone boundaries.
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
-rune-edit = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b" }
-rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "974a6c17c2a99c0d04e817ebe3fb7d29394bd37b", features = ["markdown"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac" }
+rune-edit = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac" }
+rune-kit-core = { git = "https://github.com/anomalyco/rune", rev = "2e1b499dfbc364ae6028f4c60e77cdf2c4dac4ac", features = ["markdown"] }
 
 [workspace]
 
