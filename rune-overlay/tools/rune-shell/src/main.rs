@@ -4570,6 +4570,7 @@ fn main() {
 			("thread-create", |s| s.apply_scene("thread-create")),
 			("new-message", |s| s.apply_scene("new-message")),
 			("onboarding", |s| s.apply_scene("onboarding")),
+			("sign-in", |s| s.apply_scene("sign-in")),
 			("verification", |s| s.apply_scene("verification")),
 			("menu", |s| s.apply_scene("menu")),
 			("spoiler", |s| s.apply_scene("spoiler")),
