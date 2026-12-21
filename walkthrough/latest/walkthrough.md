@@ -1,6 +1,6 @@
 # Serein Rune shell walkthrough
 
-Captured from `41f5c7457fcb821e5f525186299b23284a44c677` (run `50691483370`) with Rune's headless capture engine.
+Captured from `201a573a3a656fadbbaac7170a8363119a2401dc` (run `50906556144`) with Rune's headless capture engine.
 Viewport: `1280x800` at scale 1, theme `dark`.
 
 Each section has a still and an embedded short clip. The media files
@@ -23,27 +23,29 @@ video tags. The download link is a fallback for viewers that block video.
 11. [Create thread](#thread-create)
 12. [New Message](#new-message)
 13. [Onboarding / rules](#onboarding)
-14. [Message menu](#menu)
-15. [Spoiler](#spoiler)
-16. [Voice](#voice)
-17. [Call](#call)
-18. [Forum](#forum)
-19. [Search](#search)
-20. [Friends](#friends)
-21. [Thread](#thread)
-22. [Home / DMs](#home)
-23. [Polls](#polls)
-24. [Components](#components)
-25. [Stickers](#sticker)
-26. [Forward message](#forward)
-27. [Profile](#profile)
-28. [Profile Viewer](#profile-viewer)
-29. [Join server](#join)
-30. [Picker](#picker)
-31. [Edit message](#edit)
-32. [Title bar](#titlebar)
-33. [Settings > General (title bar)](#settings-general)
-34. [Settings > Profile](#settings-profile)
+14. [Sign In](#sign-in)
+15. [Verification](#verification)
+16. [Message menu](#menu)
+17. [Spoiler](#spoiler)
+18. [Voice](#voice)
+19. [Call](#call)
+20. [Forum](#forum)
+21. [Search](#search)
+22. [Friends](#friends)
+23. [Thread](#thread)
+24. [Home / DMs](#home)
+25. [Polls](#polls)
+26. [Components](#components)
+27. [Stickers](#sticker)
+28. [Forward message](#forward)
+29. [Profile](#profile)
+30. [Profile Viewer](#profile-viewer)
+31. [Join server](#join)
+32. [Picker](#picker)
+33. [Edit message](#edit)
+34. [Title bar](#titlebar)
+35. [Settings > General (title bar)](#settings-general)
+36. [Settings > Profile](#settings-profile)
 
 ## channels
 
@@ -148,6 +150,22 @@ video tags. The download link is a fallback for viewers that block video.
 <video controls preload="none" src="onboarding.mp4" aria-label="onboarding clip"></video>
 
 [Download the 2s clip](onboarding.mp4)
+
+## sign-in
+
+![sign-in](sign-in.png)
+
+<video controls preload="none" src="sign-in.mp4" aria-label="sign-in clip"></video>
+
+[Download the 2s clip](sign-in.mp4)
+
+## verification
+
+![verification](verification.png)
+
+<video controls preload="none" src="verification.mp4" aria-label="verification clip"></video>
+
+[Download the 2s clip](verification.mp4)
 
 ## menu
 

@@ -1,13 +1,13 @@
 {
   "schema": "dune-walkthrough-v1",
   "generator": "tools/capture-walkthrough.sh + tools/write-walkthrough-manifest.py",
-  "source_commit": "41f5c7457fcb821e5f525186299b23284a44c677",
-  "run_id": "50691483370",
+  "source_commit": "201a573a3a656fadbbaac7170a8363119a2401dc",
+  "run_id": "50906556144",
   "repo": "KiKaraage/dune",
   "binary": {
     "path": "serein",
-    "sha256": "2f6be7819e3837aa266b8967d2e703a191c3b1899d0204563d4730a34487218d",
-    "bytes": 49272032
+    "sha256": "3685877101c5d052d20017f9db93e0586fa42ea109d223a15269971d079be680",
+    "bytes": 53882080
   },
   "capture": {
     "engine": "rune-headless",
@@ -26,17 +26,17 @@
       "--video"
     ]
   },
-  "generated_at": "2026-12-20T23:10:03.771928+00:00",
-  "host": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
+  "generated_at": "2026-12-21T22:01:11.947308+00:00",
+  "host": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
   "scenes": [
     {
       "scene": "channels",
       "png": "channels.png",
       "mp4": "channels.mp4",
-      "png_bytes": 141408,
+      "png_bytes": 141419,
       "mp4_bytes": 68588,
-      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
-      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+      "png_sha256": "d8080299f9a922bec973adf1dfe0c7bc5ccfe2de0430efa8c5e8a14e35d82da9",
+      "mp4_sha256": "9f67be179796173623ca33e2d0f2a7292950849bbe4f084fbce3110336917b07"
     },
     {
       "scene": "channel-dialog",
@@ -60,10 +60,10 @@
       "scene": "server-menu",
       "png": "server-menu.png",
       "mp4": "server-menu.mp4",
-      "png_bytes": 141573,
-      "mp4_bytes": 69161,
-      "png_sha256": "8c79731fed0f024521c7400aa956f45fc81cf89989b483e3fff7868f63ab0750",
-      "mp4_sha256": "e15c5f27898509f3c4bbde78672f4ee51b34b5bed7d82c1a2451567768597ed1"
+      "png_bytes": 141578,
+      "mp4_bytes": 69150,
+      "png_sha256": "8327306105e314d134fa214ac4124617a14de3848063524b17419dd0ada5d140",
+      "mp4_sha256": "def50e466bb4fee6963d8f3e4249e968b07e3641086c5a15f124dbaa4135f3f6"
     },
     {
       "scene": "server-settings",
@@ -78,28 +78,28 @@
       "scene": "server-notifications",
       "png": "server-notifications.png",
       "mp4": "server-notifications.mp4",
-      "png_bytes": 124503,
-      "mp4_bytes": 54525,
-      "png_sha256": "27a4e37b2eb284d7a1703f8e54318f8adc7e4919513ccf134599b5ef023411c9",
-      "mp4_sha256": "5598ff62806050eea4466685e38bab8213b19df13ffc503ab8d38423783367a0"
+      "png_bytes": 124512,
+      "mp4_bytes": 54521,
+      "png_sha256": "d699d2e8e7b59b5a875fca5c213d72d59000f0554afd676e2c37eca5dd93a69d",
+      "mp4_sha256": "9931dc7f3afdd01639bea3e01f7054de6337ba78719977cdb73d823a9e4f5ac3"
     },
     {
       "scene": "server-privacy",
       "png": "server-privacy.png",
       "mp4": "server-privacy.mp4",
-      "png_bytes": 125473,
-      "mp4_bytes": 57767,
-      "png_sha256": "1d2b3bb269fd87a5537f281aaae93be18b124315a93abd9e1f5e744158e2bb45",
-      "mp4_sha256": "bdb831f7f24141bbf6a953bc42896445052a5dd78c47950d6baf7e6dce464015"
+      "png_bytes": 125479,
+      "mp4_bytes": 57762,
+      "png_sha256": "214d224b8d34fd559492cc05199508e3c340db63a89f9b4901125fc11873593a",
+      "mp4_sha256": "abc9f87f0557acb0b3503421bb0c42289814f3e0f08f2acb3ac68a10d6428dc9"
     },
     {
       "scene": "server-leave",
       "png": "server-leave.png",
       "mp4": "server-leave.mp4",
-      "png_bytes": 122686,
-      "mp4_bytes": 57189,
-      "png_sha256": "d02af50df83eb1f1809d99ba302f24b8b476afa7a88602c00507e8cece0359a3",
-      "mp4_sha256": "f482b8cfe05ae445d357891f29675bf729b1225d1a79c1f5b913abd96a8831b4"
+      "png_bytes": 122690,
+      "mp4_bytes": 57188,
+      "png_sha256": "b95bc105fe73a2a5ffeaa4aeaf5bd2ff80154f4506003e3781dced59fec490c4",
+      "mp4_sha256": "545562822f305c375df57f22b1daf2fcb598c5808c2b5a0c1beb1765d00a3e28"
     },
     {
       "scene": "server-invite",
@@ -114,28 +114,28 @@
       "scene": "server-invite-settings",
       "png": "server-invite-settings.png",
       "mp4": "server-invite-settings.mp4",
-      "png_bytes": 118781,
+      "png_bytes": 118787,
       "mp4_bytes": 55136,
-      "png_sha256": "fac8e33f5539d0c77722921ddb5831de36a86adb20c3a1125fa31642057d36ef",
+      "png_sha256": "8423fcc2938600a95b18d3b15343d9fdee0cb8b17856a7128d84e14197941ac8",
       "mp4_sha256": "01cdb8d29978b62bafae1ca262d326745db22a49b484ae49681940f438f419ae"
     },
     {
       "scene": "thread-create",
       "png": "thread-create.png",
       "mp4": "thread-create.mp4",
-      "png_bytes": 119635,
-      "mp4_bytes": 56384,
-      "png_sha256": "ceec47da72c7cfece51971d58d3969000a581d1ce2e6b7bad78b9ee68095130d",
-      "mp4_sha256": "e4b6044a268e905a2fe1ef8ba091ccb95ec6b55daca16c05f39f19550c505059"
+      "png_bytes": 119644,
+      "mp4_bytes": 56382,
+      "png_sha256": "e2106ceeacc2daad96842855fee360740c558b366e70e82874d80f2838b2d268",
+      "mp4_sha256": "8239c17988302de3af70c7932470deec819b22500a5808fa0f86130fc1b78e50"
     },
     {
       "scene": "new-message",
       "png": "new-message.png",
       "mp4": "new-message.mp4",
-      "png_bytes": 135423,
-      "mp4_bytes": 55417,
-      "png_sha256": "9bccc7974dc517ff63238eaae714a41d9616a757dce47c8f79e67f094921b009",
-      "mp4_sha256": "5f7cc484eb91d6c0fef9b2dab5d14fbb1482dfb77576400eb7d68bad79360845"
+      "png_bytes": 135409,
+      "mp4_bytes": 55416,
+      "png_sha256": "7d9cedb8c9109931fd4907a366b87f5bdcd0d9bf2367a3a7cd3a4f2f594879a6",
+      "mp4_sha256": "a866f8f322dfb72ca437a39b56f78450f91b3cc73a1564c98edbb76368e81114"
     },
     {
       "scene": "onboarding",
@@ -147,22 +147,40 @@
       "mp4_sha256": "db50fb018dc1dff7cee6d79c00be1a267eab057c4320809d0b4f7b395066d07a"
     },
     {
+      "scene": "sign-in",
+      "png": "sign-in.png",
+      "mp4": "sign-in.mp4",
+      "png_bytes": 24446,
+      "mp4_bytes": 13916,
+      "png_sha256": "8fd15b619af45455f0779d5e89d3a8cd5dc53de40447cf5cc858a60da19f4239",
+      "mp4_sha256": "7493f3b29ca49b0b0589404db754e0b58a6a65acc520fd6f42035d2d8c50689a"
+    },
+    {
+      "scene": "verification",
+      "png": "verification.png",
+      "mp4": "verification.mp4",
+      "png_bytes": 114343,
+      "mp4_bytes": 54918,
+      "png_sha256": "76a18bf76e41fc5f896ed3946bd69e08acda24562a88a63f495518f4b2caf820",
+      "mp4_sha256": "16133deb85d9ed6e414a846c7fe0265f4489c9402d6db1fba2b59ea4c854aa9b"
+    },
+    {
       "scene": "menu",
       "png": "menu.png",
       "mp4": "menu.mp4",
-      "png_bytes": 141408,
+      "png_bytes": 141419,
       "mp4_bytes": 68588,
-      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
-      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+      "png_sha256": "d8080299f9a922bec973adf1dfe0c7bc5ccfe2de0430efa8c5e8a14e35d82da9",
+      "mp4_sha256": "9f67be179796173623ca33e2d0f2a7292950849bbe4f084fbce3110336917b07"
     },
     {
       "scene": "spoiler",
       "png": "spoiler.png",
       "mp4": "spoiler.mp4",
-      "png_bytes": 141408,
+      "png_bytes": 141419,
       "mp4_bytes": 68588,
-      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
-      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+      "png_sha256": "d8080299f9a922bec973adf1dfe0c7bc5ccfe2de0430efa8c5e8a14e35d82da9",
+      "mp4_sha256": "9f67be179796173623ca33e2d0f2a7292950849bbe4f084fbce3110336917b07"
     },
     {
       "scene": "voice",
@@ -213,10 +231,10 @@
       "scene": "thread",
       "png": "thread.png",
       "mp4": "thread.mp4",
-      "png_bytes": 151739,
+      "png_bytes": 151742,
       "mp4_bytes": 73435,
-      "png_sha256": "86068c7d4fa1ca91c47ea9c8dca37e847da54d1b223122104b209a9aca3ef3fc",
-      "mp4_sha256": "2995cdcddceede0da850e8ff8156e15622f1bd652887c211a337ce08cb8f2923"
+      "png_sha256": "e979779c01ccb8d6389478cbbd2ac5cbe8076b004c0de8e07bad426305ffc83e",
+      "mp4_sha256": "a24fd0fde05fa00ab56de67c1a53fd95a0a5ff85f733ece70122c9e102df21c6"
     },
     {
       "scene": "home",
@@ -231,19 +249,19 @@
       "scene": "polls",
       "png": "polls.png",
       "mp4": "polls.mp4",
-      "png_bytes": 156214,
+      "png_bytes": 156215,
       "mp4_bytes": 74378,
-      "png_sha256": "412c33b9335cf27d8e5695e4ab653ce10739710760d2b81b76d9a3951689ef5f",
-      "mp4_sha256": "e8861178b4c887cb60861ec79dee9a99ed41fa0f7135ddee6a190181c6fd73a4"
+      "png_sha256": "45228da0b3b779c100e8ecad51148a7d09d5e1cf9a8da735b9bd6687d955467b",
+      "mp4_sha256": "f5041474cee14758af891e1bdc5e1eaa9133e426cf87c1bf6984ceffd69564fd"
     },
     {
       "scene": "components",
       "png": "components.png",
       "mp4": "components.mp4",
-      "png_bytes": 157204,
+      "png_bytes": 157214,
       "mp4_bytes": 75964,
-      "png_sha256": "1a2c4654a30467aa5ffc8acb1ab287b4605c158f4f9d50eefbc8c43a56117d99",
-      "mp4_sha256": "312db6d594521b7db8b0a3c1a76d09a4320960f4ea7726dbe791bfad46bf950a"
+      "png_sha256": "a15617514849a33bbbd88d9551f4aea89ed5672f4cfd12cd2ad20bfb423fe021",
+      "mp4_sha256": "7918be4801334e58e128f0edfb5d1fd601211793bb22b42c9c878b978b4fcae9"
     },
     {
       "scene": "sticker",
@@ -258,19 +276,19 @@
       "scene": "forward",
       "png": "forward.png",
       "mp4": "forward.mp4",
-      "png_bytes": 146296,
-      "mp4_bytes": 62834,
-      "png_sha256": "34c861376c5c1de5a2c02210d5ed2ac68d5c2ea00a759e28a1e6ec59e81a838d",
-      "mp4_sha256": "8931f7128e32dae4ca223387b824fe91b637762eab2657a0772414eeffe7de0f"
+      "png_bytes": 146306,
+      "mp4_bytes": 62832,
+      "png_sha256": "f5b33359c06a84de144da37f8b2c704754ab8aa2648e26f4a4f86d732ec548b4",
+      "mp4_sha256": "1a308cbd33f78e1d8abbc7b0815ca3706b9a6901abda6879241085bdf9b879ea"
     },
     {
       "scene": "profile",
       "png": "profile.png",
       "mp4": "profile.mp4",
-      "png_bytes": 146482,
+      "png_bytes": 146491,
       "mp4_bytes": 71600,
-      "png_sha256": "958581706ed42eee59de0e44d6603389fb358d796108515236d489a3cb73d70a",
-      "mp4_sha256": "059079a7a68670e87b660cdfd9353f79a6b26fede3a0f9f6984f84e8bc0f052f"
+      "png_sha256": "6e873b1f05cdaa36e049b5a9631fbab88f251c381f024bee52dfe494464ea63d",
+      "mp4_sha256": "748887c682f965832ef815fef3b3ecc91c000d112c67e991ce65a87c459b7433"
     },
     {
       "scene": "profile-viewer",
@@ -285,37 +303,37 @@
       "scene": "join",
       "png": "join.png",
       "mp4": "join.mp4",
-      "png_bytes": 110511,
-      "mp4_bytes": 51100,
-      "png_sha256": "c79782e0c7385814208001557215cfe3e52c4b0347cde7a162e7654e362b6df5",
-      "mp4_sha256": "1d9ce084a997c687068768ccfb8d417fc3327392e9bcdf8081f6d64b8b768a52"
+      "png_bytes": 110512,
+      "mp4_bytes": 51098,
+      "png_sha256": "e87119ddabc96875392f0705f7562faa777a725169337369c92c251b2a7b9d66",
+      "mp4_sha256": "de33fb2819ef06bace3564d3da14d4549320353bb16e3efd1f114c8c600d43d9"
     },
     {
       "scene": "picker",
       "png": "picker.png",
       "mp4": "picker.mp4",
-      "png_bytes": 182976,
-      "mp4_bytes": 91176,
-      "png_sha256": "6eaa95ce164cac088d5501d5a8ef91d6536ef9671d5d0c54c33f2b7c6c8605dc",
-      "mp4_sha256": "fb23b65eb37ef3dcd2f7a1a117e947535405efce0f705ada46e3e53e74d70e30"
+      "png_bytes": 182975,
+      "mp4_bytes": 91174,
+      "png_sha256": "d931583ddbe7baa428d7cd5de0bdf34a44274554ce678c057333bf77a6ac2cb7",
+      "mp4_sha256": "d46c823c05f1fbd87041408b1543cc0c263b07e336d6bb3264cdf00b3a2f84ac"
     },
     {
       "scene": "edit",
       "png": "edit.png",
       "mp4": "edit.mp4",
-      "png_bytes": 147490,
+      "png_bytes": 147501,
       "mp4_bytes": 72337,
-      "png_sha256": "ef85a52f1e741ce8306021de3da4a886faeda78d67b5768da75a0f2b84f5c518",
-      "mp4_sha256": "3e003a25f0e0466827fc36d92029df6a45d96ddc35c810c9c553fb77e16e1f3e"
+      "png_sha256": "2af563a54679f86e30434fc63d7141c214e32f77a040237341235254d1a1e830",
+      "mp4_sha256": "10386d2740f6a9a0c20659dd97c216e0c00f33e1d0a414e5eb12d7bc4aadb835"
     },
     {
       "scene": "titlebar",
       "png": "titlebar.png",
       "mp4": "titlebar.mp4",
-      "png_bytes": 141408,
+      "png_bytes": 141419,
       "mp4_bytes": 68588,
-      "png_sha256": "b1c6505e71b70b94f72f7591c15fb4b7feb3b2947f31a158e4c66b7b575f0194",
-      "mp4_sha256": "6ba936d2fb2b8bf7118f741a7683abd72d1a24f36e9aee84589bbbaeef04c8b9"
+      "png_sha256": "d8080299f9a922bec973adf1dfe0c7bc5ccfe2de0430efa8c5e8a14e35d82da9",
+      "mp4_sha256": "9f67be179796173623ca33e2d0f2a7292950849bbe4f084fbce3110336917b07"
     },
     {
       "scene": "settings-general",
