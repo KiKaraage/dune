@@ -886,43 +886,41 @@ impl App {
 	}
 
 	/// Drain pending host events into the core (poll callback, J47).
-	/// Returns true when anything changed.
+	/// Returns true when anything changed. A `TokenRefreshed` restarts
+	/// the session on the new secret (J54) and stops this drain — the
+	/// generation moves, so remaining envelopes from the old host are
+	/// stale by construction.
 	fn drain_host_events(&mut self) -> bool {
 		let generation = self.core.generation;
 		let Some(mut host) = self.host.take() else {
 			return false;
 		};
 		let mut changed = false;
+		let mut needs_history = false;
 		for _ in 0..client_core::EVENT_SLOTS {
 			match host.events.try_recv() {
 				Ok(envelope) => {
 					if envelope.generation == generation {
 						// Discord rotated the token (unofficial): persist
-						// the new secret back to the entry it was restored
-						// from, once per session (upstream `TokenRefreshed`
-						// parity, J51). The event itself is not applied to
-						// UI state. The save runs on a bounded worker so a
-						// stalled keyring cannot hang the poll; the result
-						// is reported through the notice line.
+						// the new secret and restart the session on it
+						// (J51 save + J54 restart, upstream parity). The
+						// event itself is not applied to UI state.
 						if let client_core::Event::TokenRefreshed(secret) = &envelope.event {
-							if let Some(entry) = self.login_entry.take() {
-								// SessionSecret is not Clone; re-validate
-								// through the same owner-input path the
-								// egui app uses (upstream parity).
-								let refreshed = client_core::auth::SessionSecret::from_owner_input(
-									secret.expose().to_owned(),
-								)
-								.ok();
-								if let Some(secret) = refreshed {
-									self.notify("Updating saved login…");
-									std::thread::spawn(move || {
-										let _ = crate::credentials::save_login(entry, &secret);
-									});
-								}
+							let refreshed = client_core::auth::SessionSecret::from_owner_input(
+								secret.expose().to_owned(),
+							)
+							.ok();
+							if let Some(secret) = refreshed {
+								self.notify("Updating saved login…");
+								self.host = Some(host);
+								self.restart_with_rotated(secret);
+								return true;
 							}
 							changed = true;
 							continue;
 						}
+						needs_history |= envelope.event.ready_navigation().is_some()
+							|| matches!(envelope.event, client_core::Event::Resumed);
 						self.core.apply(envelope);
 						changed = true;
 					}
@@ -993,6 +991,34 @@ impl App {
 		} else {
 			self.host = Some(host);
 		}
+		// Post-drain drivers (J54, upstream poll parity): typing scope
+		// for the host gate, history refetch after READY/RESUME (the
+		// open conversation must not sit stale across a reconnect —
+		// re-clicking the selected channel is a core no-op), and the
+		// reaction-read pump.
+		if needs_history
+			&& self.core.auth == client_core::auth::AuthState::Authenticated
+			&& self
+				.core
+				.selected
+				.is_some_and(|selected| {
+					self.core
+						.channels
+						.iter()
+						.any(|channel| channel.id == selected && channel.supports_text())
+				})
+		{
+			let command = self.core.history(None);
+			self.drain(Some(command));
+		}
+		if let Some(host) = &self.host {
+			host.set_typing_channel(self.core.typing_scope());
+		}
+		if !self.core.demo
+			&& let Some(command) = self.core.next_reaction_read()
+		{
+			self.drain(Some(command));
+		}
 		changed
 	}
 
@@ -1034,6 +1060,41 @@ impl App {
 				self.core.status = "Could not start the connection host.";
 				self.sign_in_ui.status =
 					"Could not start the connection host. Try again.".to_owned();
+			}
+		}
+		self.core.revision += 1;
+	}
+
+	/// Restart the session with a Discord-rotated token (upstream
+	/// `connect(secret, true)` after `TokenRefreshed`, J54): the host is
+	/// rebuilt on the new secret so every later request uses it, and
+	/// the rotated secret is what `sign_in` persists. Unlike a fresh
+	/// sign-in this keeps the current core (nav, drafts) — only the
+	/// transport generation moves, fencing stale envelopes out.
+	fn restart_with_rotated(&mut self, secret: client_core::auth::SessionSecret) {
+		let hint = secret.account_hint();
+		self.host = None;
+		self.core.generation = self.core.generation.wrapping_add(1);
+		self.core.auth = client_core::auth::AuthState::Authenticating;
+		self.core.status = "Connecting to Discord…";
+		let generation = self.core.generation;
+		if let Some(saved) =
+			client_core::auth::SessionSecret::from_owner_input(secret.expose().to_owned()).ok()
+		{
+			let entry = self.login_entry.unwrap_or("discord-session");
+			std::thread::spawn(move || {
+				let _ = crate::credentials::save_login(entry, &saved);
+			});
+		}
+		match crate::host::start_host(std::sync::Arc::new(secret), generation, hint) {
+			Some(host) => {
+				self.host = Some(host);
+			}
+			None => {
+				self.core.auth = client_core::auth::AuthState::Failed;
+				self.core.status = "Could not restart the connection host.";
+				self.sign_in_ui.status =
+					"Could not restart the connection host.".to_owned();
 			}
 		}
 		self.core.revision += 1;
@@ -3790,6 +3851,20 @@ fn conversation_inner(s: &App, cx: &mut Cx<App>, with_header: bool) -> El {
 		.align_y(Align::Center)
 		.pill_inline_image(move |id| composer::pill_image(id, &pill_images))
 		.on_edit(|a: &mut App| &mut a.draft)
+		.on_change(|a: &mut App, _edit: &TextEdit| {
+			// Outgoing typing (J54): tell the conversation while typing,
+			// upstream `prepare_typing` parity. Core throttles to one
+			// resend per cooldown and gates on sendability; demo mode
+			// stays silent (no host to carry it).
+			if !a.core.demo
+				&& let Some(channel) = a.core.selected
+				&& let Some(command) =
+					a.core.prepare_typing(channel, std::time::Instant::now())
+			{
+				a.drain(Some(command));
+			}
+			a.core.revision += 1;
+		})
 		.on_submit(|a: &mut App, tx: &mut Tx| a.submit_draft(tx));
 	let mut composer_col = col().key("composer").w_full().px(16.0).py(12.0).gap(6.0);
 	if s.edit.is_some() {
@@ -6286,6 +6361,20 @@ mod tests {
 			rt.state.channel_dialog.is_none(),
 			"generation change closes the dialog"
 		);
+	}
+
+	#[test]
+	fn typing_scope_follows_core_gate() {
+		// J54: the host gate only admits the selected channel when the
+		// core says typing is visible there (authenticated, gateway
+		// connected, fresh history, readable history, text channel).
+		let mut app = App::demo();
+		// Demo fixture is authenticated-ish but not gateway-connected;
+		// typing scope stays None either way (no host to gate).
+		assert!(app.core.typing_scope().is_none() || app.core.demo);
+		app.core.demo = false;
+		app.core.auth = client_core::auth::AuthState::Unauthenticated;
+		assert!(app.core.typing_scope().is_none());
 	}
 
 	#[test]

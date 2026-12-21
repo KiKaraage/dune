@@ -1575,3 +1575,19 @@ real session or solver view is live: a wake thread in `main` calls
 poll hook self-schedules `Tx::wake_after(250 ms)` in the same condition
 (Rune collapses deadlines; hidden windows floor at ~60 Hz, so no spin).
 Demo mode never self-wakes. `Solver::has_view()` exposes the view gate.
+
+### J54 — 2026-12-21: typing both ways, history refetch, reaction-read pump, rotated-token restart
+
+Incoming typing was dead: `Host::set_typing_channel` was never called,
+so the host gate (active channel only) dropped every signal. The drain
+now publishes `core.typing_scope()` every poll. Outgoing typing is
+issued from the composer via `core.prepare_typing` (core-throttled,
+sendability-gated; demo silent). After READY/RESUME with a text channel
+selected, the drain refetches `core.history(None)` — re-clicking the
+selected channel is a core no-op, so without this the open conversation
+sat stale across reconnects. The reaction-read pump
+(`core.next_reaction_read()`) now issues every poll like upstream.
+`TokenRefreshed` now also restarts the session with the new secret
+(`restart_with_rotated`: generation bump fences stale envelopes, host
+rebuilt, secret saved) instead of keeping the old secret in the live
+host while only persisting the new one.
