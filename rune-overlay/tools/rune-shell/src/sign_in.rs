@@ -70,7 +70,7 @@ pub(crate) fn submit_token(a: &mut App) {
 pub fn screen(s: &App) -> El {
 	let waiting = s.core.auth == client_core::auth::AuthState::Authenticating;
 	let status = if s.sign_in_ui.status.is_empty() {
-		s.core.status.clone()
+		s.core.status.to_owned()
 	} else {
 		s.sign_in_ui.status.clone()
 	};
@@ -84,7 +84,7 @@ pub fn screen(s: &App) -> El {
 		.gap(14.0)
 		.child(
 			text(t("main-sign-in-screen-serein"))
-				.size(20.0)
+				.font(TextStyle::new(20.0, 600.0))
 				.color(col_strong())
 				.key("sign-in-title"),
 		)
@@ -108,7 +108,7 @@ pub fn screen(s: &App) -> El {
 			el().key("sign-in-status-empty").h(0.0)
 		} else {
 			text(status.clone())
-				.size(13.0)
+				.font(TextStyle::new(13.0, 400.0))
 				.color(Color::srgb(0xef5561))
 				.key("sign-in-status")
 		})
@@ -164,7 +164,7 @@ pub fn screen(s: &App) -> El {
 			muted_text(t(
 				"main-sign-in-screen-independent-and-open-source-not-affiliated-with-discord",
 			))
-			.size(12.0)
+			.font(TextStyle::new(12.0, 400.0))
 			.key("sign-in-independence"),
 		);
 	col()
