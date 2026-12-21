@@ -3851,21 +3851,11 @@ fn conversation_inner(s: &App, cx: &mut Cx<App>, with_header: bool) -> El {
 		.align_y(Align::Center)
 		.pill_inline_image(move |id| composer::pill_image(id, &pill_images))
 		.on_edit(|a: &mut App| &mut a.draft)
-		.on_change(|a: &mut App, _edit: &TextEdit| {
-			// Outgoing typing (J54): tell the conversation while typing,
-			// upstream `prepare_typing` parity. Core throttles to one
-			// resend per cooldown and gates on sendability; demo mode
-			// stays silent (no host to carry it).
-			if !a.core.demo
-				&& let Some(channel) = a.core.selected
-				&& let Some(command) =
-					a.core.prepare_typing(channel, std::time::Instant::now())
-			{
-				a.drain(Some(command));
-			}
-			a.core.revision += 1;
-		})
 		.on_submit(|a: &mut App, tx: &mut Tx| a.submit_draft(tx));
+	// Outgoing typing (J54): `prepare_typing` runs in the poll hook
+	// (upstream issues it from the draft-change path; the Rune poll is
+	// our every-frame seam). Core throttles to one resend per cooldown
+	// and gates on sendability; demo mode stays silent.
 	let mut composer_col = col().key("composer").w_full().px(16.0).py(12.0).gap(6.0);
 	if s.edit.is_some() {
 		if let Some(bar) = message_ui::edit_bar(s) {
@@ -4674,6 +4664,19 @@ fn main() {
 		],
 		poll: Some(|a: &mut App, _t: f64, tx: &mut Tx| {
 			let mut changed = a.drain_host_events();
+			// Outgoing typing (J54): tell the selected conversation
+			// while a draft exists; core throttles/gates, demo silent.
+			if !a.core.demo
+				&& let Some(channel) = a.core.selected
+				&& a.core
+					.drafts
+					.get(&channel)
+					.is_some_and(|draft| !draft.is_empty())
+				&& let Some(command) =
+					a.core.prepare_typing(channel, std::time::Instant::now())
+			{
+				a.drain(Some(command));
+			}
 			changed |= a.sync_own_presence();
 			changed |= verification::sync(a);
 			changed |= a.poll_solver();
