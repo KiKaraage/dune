@@ -175,7 +175,7 @@ jobs:
           sudo bash packaging/linux/install-build-deps.sh
           sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@a10a65c55e998c9d51cfa71a3cdd79f9c1e04e58 # master
         if: steps.compare.outputs.bump == 'true'
         with:
           toolchain: 1.100.1

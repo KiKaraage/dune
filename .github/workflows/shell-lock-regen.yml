@@ -57,7 +57,7 @@ jobs:
           sudo bash packaging/linux/install-build-deps.sh
           sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@a10a65c55e998c9d51cfa71a3cdd79f9c1e04e58 # master
         with:
           toolchain: 1.100.1
 
@@ -105,4 +105,17 @@ jobs:
           git add rune-overlay/tools/rune-shell/Cargo.lock
           git -c user.name="KiKaraage" -c user.email="kikaraage@tuta.io" \
             commit -m "chore(rune-shell): regenerate lockfile for real-mode deps"
-          git push origin HEAD:main
+          # main may have moved while cargo ran (~10 min): fetch, replay the
+          # lock commit on top, push — retry a few times before failing.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Pushed regenerated lockfile."
+              exit 0
+            fi
+            echo "Push rejected (attempt ${attempt}); rebasing onto latest main…"
+            git fetch -q origin main
+            git rebase origin/main
+            sleep 3
+          done
+          echo "Failed to push regenerated lockfile after retries." >&2
+          exit 1

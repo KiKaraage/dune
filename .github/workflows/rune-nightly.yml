@@ -8,16 +8,25 @@
 # owner confirmation; push/dispatch are the triggers.
 name: rune-nightly
 
-# Cancel superseded runs on the same branch. The walkthrough publisher uses
+# Queue superseded runs on the same branch instead of cancelling them: the
+# pinned Flatpak lane is ~22 min and a rapid follow-up push must not kill it
+# mid-build (CI audit, 2026-12-21). The walkthrough publisher uses
 # GITHUB_TOKEN, which does not retrigger workflows, so this cannot loop.
 concurrency:
   group: rune-nightly-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
     branches:
       - main
+    # Docs-only pushes (journal, screen slices, walkthrough bundle) must not
+    # trigger dual-lane Flatpak builds; the walkthrough publisher's own
+    # commits use GITHUB_TOKEN and never retrigger anyway.
+    paths-ignore:
+      - 'docs/**'
+      - 'walkthrough/**'
+      - '**.md'
   # schedule disabled pending owner confirmation (see
   # docs/ci-overlay-workflow.md); enable deliberately, not implicitly.
   workflow_dispatch:
@@ -94,7 +103,7 @@ jobs:
           sudo bash packaging/linux/install-build-deps.sh
           sudo apt-get install -y libdbus-1-dev libhunspell-dev libxkbcommon-x11-dev
 
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@a10a65c55e998c9d51cfa71a3cdd79f9c1e04e58 # master
         with:
           toolchain: 1.100.1
 
@@ -216,7 +225,10 @@ jobs:
         run: |
           set -eu
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg libgl1-mesa-dri libegl1
+          # libwebkitgtk/libgtk-4: the shell links GTK4/WebKit6 for the
+          # Linux captcha solver (J50), so the captured binary needs the
+          # same runtime libs the build lane installs (exit 127 without).
+          sudo apt-get install -y --no-install-recommends ffmpeg libgl1-mesa-dri libegl1 libwebkitgtk-6.0-4 libgtk-4-1
 
       - name: Capture walkthrough with Rune headless
         run: |
@@ -239,6 +251,7 @@ jobs:
     needs: walkthrough
     if: success()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
