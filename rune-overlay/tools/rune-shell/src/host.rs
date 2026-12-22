@@ -595,38 +595,42 @@ impl Host {
 								continue;
 							}
 							upload_lane_order.invalidate_typing();
-							// The order slot and both closures are moved
-							// into the `'static` upload task; the task owns
-							// them for the whole `upload_messages` await.
-							let order = Arc::new(Mutex::new(order_u.begin(None).await));
-							let emit_ch = emit_u.clone();
-							let order_c = order.clone();
-							let resume_order = order_u.clone();
-							let order_r = order.clone();
-							let show = move |event: Event| -> bool {
-								let shown = emit_ch(event).is_ok();
-								if shown && let Ok(mut guard) = order_c.lock() {
-									guard.take();
-								}
-								shown
-							};
-							// `Fn`, not `FnOnce` (DiscordApi requires it):
-							// clone the Arcs into each call's future instead
-							// of moving them out of the closure environment.
-							let resume = move || -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
-								let resume_order = resume_order.clone();
-								let order = order_r.clone();
-								Box::pin(async move {
-									let turn = resume_order.begin(None).await;
-									if let Ok(mut guard) = order.lock() {
-										*guard = turn;
-									}
-								})
-							};
+							let order_task = order_u.clone();
 							let api_t = api_u.clone();
 							let emit_t = emit_u.clone();
 							let finished_t = finished_u.clone();
 							upload = Some(AbortTask(tokio::spawn(async move {
+								// Acquire the fence and define both closures
+								// inside this `'static` task (upstream
+								// `connection.rs` shape): the guard and the
+								// closures it releases/reacquires all live
+								// in this future for the whole upload.
+								let order = Arc::new(Mutex::new(order_task.begin(None).await));
+								let emit_ch = emit_t.clone();
+								let order_c = order.clone();
+								let resume_order = order_task.clone();
+								let order_r = order.clone();
+								let show = move |event: Event| -> bool {
+									let shown = emit_ch(event).is_ok();
+									if shown && let Ok(mut guard) = order_c.lock() {
+										guard.take();
+									}
+									shown
+								};
+								// `Fn`, not `FnOnce` (DiscordApi requires
+								// it): clone the Arcs into each call's
+								// future instead of moving them out of the
+								// closure environment.
+								let resume = move || -> std::pin::Pin<Box<dyn std::future::Future<Output = ()> + Send + '_>> {
+									let resume_order = resume_order.clone();
+									let order = order_r.clone();
+									Box::pin(async move {
+										let turn = resume_order.begin(None).await;
+										if let Ok(mut guard) = order.lock() {
+											*guard = turn;
+										}
+									})
+								};
 								let challenged = discord_api::upload::Challenged {
 									show: &show,
 									resume: &resume,
